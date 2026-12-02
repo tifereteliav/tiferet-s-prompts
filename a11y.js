@@ -26,14 +26,18 @@
    * Preferences (applied ASAP to avoid a flash of un-adjusted content)
    * ------------------------------------------------------------------ */
   var MODES = [
-    { key: "contrast", cls: "a11y-contrast", label: "ניגודיות גבוהה", icon: "◐" },
-    { key: "grayscale", cls: "a11y-grayscale", label: "גווני אפור", icon: "▦" },
-    { key: "links", cls: "a11y-links", label: "הדגשת קישורים", icon: "🔗" },
-    { key: "readable", cls: "a11y-readable-font", label: "גופן קריא", icon: "Aa" },
-    { key: "spacing", cls: "a11y-spacing", label: "ריווח טקסט", icon: "↕" },
-    { key: "motion", cls: "a11y-no-motion", label: "עצירת אנימציות", icon: "⏸" },
-    { key: "cursor", cls: "a11y-big-cursor", label: "סמן גדול", icon: "➤" }
+    { key: "contrast", cls: "a11y-contrast", label: "ניגודיות גבוהה", labelEn: "High Contrast", icon: "◐" },
+    { key: "grayscale", cls: "a11y-grayscale", label: "גווני אפור", labelEn: "Grayscale", icon: "▦" },
+    { key: "links", cls: "a11y-links", label: "הדגשת קישורים", labelEn: "Highlight Links", icon: "🔗" },
+    { key: "readable", cls: "a11y-readable-font", label: "גופן קריא", labelEn: "Readable Font", icon: "Aa" },
+    { key: "spacing", cls: "a11y-spacing", label: "ריווח טקסט", labelEn: "Text Spacing", icon: "↕" },
+    { key: "motion", cls: "a11y-no-motion", label: "עצירת אנימציות", labelEn: "Stop Animations", icon: "⏸" },
+    { key: "cursor", cls: "a11y-big-cursor", label: "סמן גדול", labelEn: "Big Cursor", icon: "➤" }
   ];
+
+  function isEn() {
+    return root.lang === "en";
+  }
 
   function loadPrefs() {
     try {
@@ -340,9 +344,36 @@
 
     function refreshFontLabel() {
       var v = FONT_STEPS.indexOf(prefs.font) === -1 ? 100 : prefs.font;
-      fontOut.textContent = "גודל טקסט: " + v + "%";
+      fontOut.textContent = (isEn() ? "Text size: " : "גודל טקסט: ") + v + "%";
     }
-    refreshFontLabel();
+
+    function refreshToolbarLanguage() {
+      var en = isEn();
+      toggle.setAttribute("aria-label", en ? "Accessibility Menu" : "תפריט נגישות");
+      toggle.title = en ? "Accessibility Menu" : "תפריט נגישות";
+      var panelTitle = panel.querySelector("#a11y-panel-title");
+      if (panelTitle) panelTitle.textContent = en ? "Accessibility Menu" : "תפריט נגישות";
+      var closeBtn = panel.querySelector(".a11y-close");
+      if (closeBtn) closeBtn.setAttribute("aria-label", en ? "Close accessibility menu" : "סגירת תפריט הנגישות");
+      var fontRow = panel.querySelector(".a11y-font-row");
+      if (fontRow) fontRow.setAttribute("aria-label", en ? "Text size" : "גודל טקסט");
+      var downBtn = panel.querySelector('[data-font="down"]');
+      if (downBtn) downBtn.setAttribute("aria-label", en ? "Decrease text size" : "הקטנת טקסט");
+      var upBtn = panel.querySelector('[data-font="up"]');
+      if (upBtn) upBtn.setAttribute("aria-label", en ? "Increase text size" : "הגדלת טקסט");
+      MODES.forEach(function (m) {
+        var btn = panel.querySelector('[data-mode="' + m.key + '"] span:last-child');
+        if (btn) btn.textContent = en ? m.labelEn : m.label;
+      });
+      var stmtLink = panel.querySelector(".a11y-footer-row a");
+      if (stmtLink) stmtLink.textContent = en ? "Accessibility Statement" : "הצהרת נגישות";
+      var resetBtn = panel.querySelector(".a11y-reset");
+      if (resetBtn) resetBtn.textContent = en ? "Reset Settings" : "איפוס הגדרות";
+      refreshFontLabel();
+    }
+
+    refreshToolbarLanguage();
+    document.addEventListener("tp-lang-change", refreshToolbarLanguage);
 
     function openPanel() {
       panel.hidden = false;

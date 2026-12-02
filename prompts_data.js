@@ -330,6 +330,7 @@ BRAND PROFILE & DESIGN SPECIFICATIONS
 - [COLOR PALETTE & PSYCHOLOGY]: "{COLOR_PALETTE}"
 - [VISUAL ELEMENTS & METAPHORS]: "{VISUAL_ELEMENTS}"
 - [OUTPUT LANGUAGE]: "{OUTPUT_LANGUAGE}"
+- [TEXT DIRECTION]: "{LANGUAGE_DIRECTION_LABEL}"
 
 ================================================================================
 CRITICAL LOGO DESIGN DIRECTIVES (NEVER GENERATE GENERIC LOGOS)
@@ -382,7 +383,7 @@ A structured evaluation table confirming all 6 key quality gates:
 5. File Format Readiness: Guidelines for SVG vector export, transparent PNG, and master assets.
 6. Emotional Longevity & Timelessness: Will this mark remain powerful 10-20 years from now?
 
-Generate the entire Master Brand Strategy in {OUTPUT_LANGUAGE}, with the ready-to-copy AI image prompt written in crystal-clear, professional English for optimal generator fidelity.`,
+Generate the entire Master Brand Strategy in {OUTPUT_LANGUAGE} using proper {LANGUAGE_DIRECTION_LABEL} text formatting, with the ready-to-copy AI image prompt written in crystal-clear, professional English for optimal generator fidelity.`,
     background: {
       title: "מדריך מקיף ליצירת תוכנית אב למיתוג וזהות ויזואלית",
       subtitle: "המדריך המלא: כל מה שחשוב לדעת לפני, תוך כדי ולפני שמסיימים (מתודולוגיית Brand Identity)",
@@ -704,6 +705,7 @@ Solid black vector silhouette logo mark of {VISUAL_ELEMENTS} for "{BRAND_NAME}",
 [VISUAL DESIGN STYLE]: "{DESIGN_STYLE}"
 [COLOR PALETTE SPECIFICATION]: "{COLOR_PALETTE}"
 [OUTPUT LANGUAGE & DIRECTION]: "{OUTPUT_LANGUAGE}"
+[TEXT & LAYOUT DIRECTION]: "{LANGUAGE_DIRECTION_LABEL}"
 
 ================================================================================
 CRITICAL DESIGN EXECUTION DIRECTIVES (NEVER GENERATE BORING SLIDES)
@@ -733,7 +735,7 @@ Generate the complete presentation specifying every slide from 1 to {SLIDE_COUNT
 9. Frequently Asked Questions / Key Considerations: Addressing obstacles proactively.
 10. High-Impact Call to Action & Conclusion: Clear summary and final inspiring closing statement.
 
-Generate the entire presentation in {OUTPUT_LANGUAGE}, using flawless grammar, professional tone, and optimal Right-to-Left (RTL) slide layout formatting. Output the full text with zero placeholders.`,
+Generate the entire presentation in {OUTPUT_LANGUAGE}, using flawless grammar, professional tone, and optimal {LANGUAGE_DIRECTION_LABEL} slide layout formatting. Output the full text with zero placeholders.`,
     background: {
       title: "מדריך לארכיטקטורת מצגות רפואיות",
       subtitle: "המדריך המלא לשילוב אופטימיזציה קוגניטיבית ואסתטיקה שיווקית עילית",
@@ -1145,10 +1147,14 @@ Verify all Hebrew translations for absolute grammatical correctness, ensuring a 
 [CLINICAL TOPIC FOR PATIENT EDUCATION]: "{CLINICAL_TOPIC}"
 [TARGET AUDIENCE]: "{TARGET_AUDIENCE}"
 [OUTPUT LANGUAGE]: "{OUTPUT_LANGUAGE}"
+[LAYOUT DIRECTION]: "{LANGUAGE_DIRECTION_LABEL}"
 [COLOR PALETTE]: "{COLOR_PALETTE}"
 
 Visual Design Requirements:
-Apply the specified [COLOR PALETTE] as the primary visual scheme for the infographic, ensuring high-contrast text accessibility (minimum WCAG AAA ratio), using the dominant color for the backdrop or main panels, the secondary color for supporting structural grids, and the transformative accent color sparingly to highlight critical patient clinical insights or key metrics.`,
+Apply the specified [COLOR PALETTE] as the primary visual scheme for the infographic, ensuring high-contrast text accessibility (minimum WCAG AAA ratio), using the dominant color for the backdrop or main panels, the secondary color for supporting structural grids, and the transformative accent color sparingly to highlight critical patient clinical insights or key metrics.
+
+Layout Direction Rule:
+All text, reading flow, numbered steps, and visual hierarchy MUST be laid out {LANGUAGE_DIRECTION_LABEL} (flowing {LANGUAGE_DIRECTION_FLOW}) as is standard in {LANGUAGE_NAME}.`,
     background: {
       title: "מדריך לעיצוב אינפוגרפיקות בריאותיות",
       subtitle: "הנגשה חזותית של נתונים סטטיסטיים ופרוטוקולים רפואיים קליניים",
@@ -1295,6 +1301,12 @@ Do not generate placeholder text. Ensure all Hebrew translations are grammatical
         label: "מספר השלבים בהדרכה",
         placeholder: "3",
         default: "3"
+      },
+      {
+        id: "OUTPUT_LANGUAGE",
+        label: "שפת ההדרכה וכיווניות השלבים",
+        placeholder: "בחר שפה...",
+        default: "Hebrew"
       }
     ],
     template: `You are an advanced medical visualization AI and instructional designer. 
@@ -1319,7 +1331,11 @@ Step-by-Step Visual & Clinical Flow:
 
 Overall Impression: Accurate, educational, structured, and visually clean, suitable for a professional training module. Aspect ratio: 16:9.
 
-IMPORTANT LAYOUT RULE: The panels and step steps must be laid out in order from right to left (RTL) as is standard in Hebrew.`,
+Output Language & Direction:
+- [OUTPUT LANGUAGE]: "{OUTPUT_LANGUAGE}"
+- [LAYOUT DIRECTION]: "{LANGUAGE_DIRECTION_LABEL}"
+
+IMPORTANT LAYOUT RULE: All text, headings, and labels must be written in {LANGUAGE_NAME}, and the panels and steps must be laid out in order from {LANGUAGE_DIRECTION_FLOW} as is standard in {LANGUAGE_NAME}.`,
     background: {
       title: "מדריך לתמונות הדרכה קליניות",
       subtitle: "פישוט קוגניטיבי, בחירת אסתטיקה של מחוללי תמונות והנחיות סידור מימין לשמאל",

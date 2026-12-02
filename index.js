@@ -3,16 +3,31 @@
  */
 
 document.addEventListener("DOMContentLoaded", () => {
+  const I18N = window.TP_I18N;
+  const t = (key) => (I18N ? I18N.t(key) : key);
+  const isEn = () => (I18N ? I18N.getSiteLang() === "en" : false);
+
   // Application State
   let activePromptId = null;
   const userVariables = {}; // Stores user inputs for variables across prompts
+  const userEditedFields = {}; // Tracks per-prompt fields manually edited by user
+  const userLanguageOverride = {}; // Tracks per-prompt explicit OUTPUT_LANGUAGE selection
+
+  const PROMPTS_WITH_OUTPUT_LANG = new Set([
+    "ai_logo_strategy",
+    "presentation",
+    "infographic",
+    "gpt_step_image"
+  ]);
 
   // DOM Elements
   const promptsListContainer = document.getElementById("prompts-list");
   const workspaceTitle = document.getElementById("workspace-title");
   const variablesForm = document.getElementById("variables-form");
   const promptPreview = document.getElementById("prompt-preview");
+  const promptDirBadge = document.getElementById("prompt-dir-badge");
   const searchInput = document.getElementById("search-input");
+  const siteLangSwitcher = document.getElementById("site-lang-switcher");
   
   // Buttons
   const btnCopy = document.getElementById("btn-copy");
@@ -28,6 +43,244 @@ document.addEventListener("DOMContentLoaded", () => {
   
   // Toast
   const toastCopy = document.getElementById("toast-copy");
+
+  // Helper: get localized prompt metadata
+  function getPromptMeta(prompt) {
+    if (isEn() && I18N && I18N.PROMPTS_EN[prompt.id]) {
+      const en = I18N.PROMPTS_EN[prompt.id];
+      return {
+        title: en.title || prompt.title,
+        category: en.category || prompt.category,
+        description: en.description || prompt.description
+      };
+    }
+    return {
+      title: prompt.title,
+      category: prompt.category,
+      description: prompt.description
+    };
+  }
+
+  function getVariableMeta(promptId, variable) {
+    if (isEn() && I18N && I18N.PROMPTS_EN[promptId] && I18N.PROMPTS_EN[promptId].variables && I18N.PROMPTS_EN[promptId].variables[variable.id]) {
+      const enVar = I18N.PROMPTS_EN[promptId].variables[variable.id];
+      return {
+        label: enVar.label || variable.label,
+        placeholder: enVar.placeholder || variable.placeholder
+      };
+    }
+    return {
+      label: variable.label,
+      placeholder: variable.placeholder
+    };
+  }
+
+  function getLocalizedDefault(prompt, varId) {
+    if (isEn() && I18N && I18N.PROMPTS_EN[prompt.id] && I18N.PROMPTS_EN[prompt.id].defaults && I18N.PROMPTS_EN[prompt.id].defaults[varId] !== undefined) {
+      return I18N.PROMPTS_EN[prompt.id].defaults[varId];
+    }
+    const v = prompt.variables.find(item => item.id === varId);
+    return v ? v.default : "";
+  }
+
+  function markFieldEdited(promptId, varId) {
+    if (!userEditedFields[promptId]) userEditedFields[promptId] = new Set();
+    userEditedFields[promptId].add(varId);
+  }
+
+  function getOutputLangInfo(promptId) {
+    const vars = userVariables[promptId] || {};
+    const code = vars["OUTPUT_LANGUAGE_CODE"] || (I18N ? I18N.getSiteLang() : "he");
+    const customText = vars["OUTPUT_LANGUAGE_CUSTOM"] || "";
+    const customDir = vars["OUTPUT_LANGUAGE_CUSTOM_DIR"] || "";
+    return I18N.getPromptLanguageInfo(promptId, code, customText, customDir);
+  }
+
+  // Update all static UI elements in index.html for the active site language
+  function applySiteLanguageUI() {
+    const lang = I18N ? I18N.getSiteLang() : "he";
+    document.title = t("pageTitle");
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute("content", t("metaDescription"));
+
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const key = el.getAttribute("data-i18n");
+      if (key) el.textContent = t(key);
+    });
+
+    document.querySelectorAll("[data-i18n-title]").forEach(el => {
+      const key = el.getAttribute("data-i18n-title");
+      if (key) {
+        const val = t(key);
+        el.setAttribute("title", val);
+        if (el.tagName === "A") {
+          el.setAttribute("aria-label", `${t("userName")} - ${val}`);
+        }
+      }
+    });
+
+    const brandLogo = document.getElementById("brand-logo-img");
+    if (brandLogo) brandLogo.alt = t("brandLogoAlt");
+
+    const footerAvatar = document.getElementById("footer-avatar-img");
+    if (footerAvatar) footerAvatar.alt = t("userName");
+
+    const footerLogo = document.getElementById("footer-logo-img");
+    if (footerLogo) footerLogo.alt = t("footerLogoTitle");
+
+    const waLink = document.getElementById("whatsapp-group-link");
+    if (waLink) waLink.setAttribute("aria-label", t("whatsappGroupAria"));
+
+    const a11yNav = document.getElementById("footer-a11y-nav");
+    if (a11yNav) a11yNav.setAttribute("aria-label", t("a11yNavLabel"));
+
+    if (btnCloseDrawer) btnCloseDrawer.setAttribute("aria-label", t("closeDrawerAria"));
+    if (promptPreview) promptPreview.setAttribute("aria-label", t("previewAriaLabel"));
+
+    if (siteLangSwitcher) {
+      siteLangSwitcher.setAttribute("aria-label", t("langSwitcherLabel"));
+      siteLangSwitcher.querySelectorAll(".lang-btn").forEach(btn => {
+        const active = btn.dataset.lang === lang;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
+  }
+
+  // Sync untouched prompt defaults & non-overridden output languages when site language switches
+  function syncDefaultsForSiteLanguage() {
+    const siteLang = I18N ? I18N.getSiteLang() : "he";
+    PROMPTS_DATA.forEach(prompt => {
+      const edited = userEditedFields[prompt.id] || new Set();
+      if (PROMPTS_WITH_OUTPUT_LANG.has(prompt.id) && !userLanguageOverride[prompt.id]) {
+        userVariables[prompt.id]["OUTPUT_LANGUAGE_CODE"] = siteLang;
+      }
+      prompt.variables.forEach(v => {
+        if (v.id === "OUTPUT_LANGUAGE") return;
+        if (!edited.has(v.id)) {
+          userVariables[prompt.id][v.id] = getLocalizedDefault(prompt, v.id);
+        }
+      });
+    });
+  }
+
+  // Reusable Prompt Output Language & Directionality Control
+  function createOutputLanguageControl(promptId, labelText) {
+    const group = document.createElement("div");
+    group.className = "var-input-group";
+
+    const currentCode = userVariables[promptId]["OUTPUT_LANGUAGE_CODE"] || (I18N ? I18N.getSiteLang() : "he");
+    const customText = userVariables[promptId]["OUTPUT_LANGUAGE_CUSTOM"] || "";
+    const customDir = userVariables[promptId]["OUTPUT_LANGUAGE_CUSTOM_DIR"] || (I18N.detectTextDir(customText) || "ltr");
+
+    const label = document.createElement("label");
+    label.setAttribute("for", "input-OUTPUT_LANGUAGE");
+    label.textContent = labelText;
+    group.appendChild(label);
+
+    const select = document.createElement("select");
+    select.id = "input-OUTPUT_LANGUAGE";
+    select.className = "steps-count-select";
+
+    I18N.PROMPT_LANGUAGES.forEach(langItem => {
+      const opt = document.createElement("option");
+      opt.value = langItem.id;
+      opt.textContent = isEn() ? langItem.labelEn : langItem.labelHe;
+      if (currentCode === langItem.id) opt.selected = true;
+      select.appendChild(opt);
+    });
+
+    const customOpt = document.createElement("option");
+    customOpt.value = "custom";
+    customOpt.textContent = t("outputLangCustomOpt");
+    if (currentCode === "custom") customOpt.selected = true;
+    select.appendChild(customOpt);
+
+    group.appendChild(select);
+
+    // Custom language input + RTL/LTR toggle (visible when "custom" is selected)
+    const customBox = document.createElement("div");
+    customBox.className = "custom-lang-box";
+    customBox.style.display = currentCode === "custom" ? "flex" : "none";
+
+    const customInput = document.createElement("input");
+    customInput.type = "text";
+    customInput.id = "input-OUTPUT_LANGUAGE_CUSTOM";
+    customInput.value = customText;
+    customInput.placeholder = t("outputLangCustomPlaceholder");
+    customBox.appendChild(customInput);
+
+    const dirRow = document.createElement("div");
+    dirRow.className = "custom-lang-dir-row";
+    dirRow.innerHTML = `
+      <span class="custom-lang-dir-label">${t("outputLangDirLabel")}</span>
+      <div class="custom-lang-dir-btns" role="group" aria-label="${t("outputLangDirLabel")}">
+        <button type="button" class="dir-pill-btn ${customDir === "rtl" ? "active" : ""}" data-dir="rtl" aria-pressed="${customDir === "rtl"}">${t("outputLangDirRtl")}</button>
+        <button type="button" class="dir-pill-btn ${customDir === "ltr" ? "active" : ""}" data-dir="ltr" aria-pressed="${customDir === "ltr"}">${t("outputLangDirLtr")}</button>
+      </div>
+    `;
+    customBox.appendChild(dirRow);
+    group.appendChild(customBox);
+
+    // Directionality indicator bar
+    const hint = document.createElement("div");
+    hint.className = "output-lang-hint";
+    const updateHint = () => {
+      const info = getOutputLangInfo(promptId);
+      const dirText = info.dir === "rtl" ? t("outputLangDirRtl") : t("outputLangDirLtr");
+      hint.innerHTML = `
+        <span>${t("outputLangDirectionHint")}</span>
+        <span class="output-lang-hint-pill">${dirText}</span>
+      `;
+    };
+    updateHint();
+    group.appendChild(hint);
+
+    select.addEventListener("change", (e) => {
+      const val = e.target.value;
+      userVariables[promptId]["OUTPUT_LANGUAGE_CODE"] = val;
+      userLanguageOverride[promptId] = true;
+      customBox.style.display = val === "custom" ? "flex" : "none";
+      if (val === "custom") {
+        customInput.focus();
+      }
+      updateHint();
+      updateCodePreview();
+    });
+
+    customInput.addEventListener("input", (e) => {
+      const val = e.target.value;
+      userVariables[promptId]["OUTPUT_LANGUAGE_CUSTOM"] = val;
+      userLanguageOverride[promptId] = true;
+      // Auto-detect direction if user types Hebrew/Arabic/etc.
+      const autoDir = I18N.detectTextDir(val);
+      userVariables[promptId]["OUTPUT_LANGUAGE_CUSTOM_DIR"] = autoDir;
+      dirRow.querySelectorAll(".dir-pill-btn").forEach(b => {
+        const active = b.dataset.dir === autoDir;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      updateHint();
+      updateCodePreview();
+    });
+
+    dirRow.querySelectorAll(".dir-pill-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const chosenDir = btn.dataset.dir;
+        userVariables[promptId]["OUTPUT_LANGUAGE_CUSTOM_DIR"] = chosenDir;
+        userLanguageOverride[promptId] = true;
+        dirRow.querySelectorAll(".dir-pill-btn").forEach(b => {
+          const active = b.dataset.dir === chosenDir;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", String(active));
+        });
+        updateHint();
+        updateCodePreview();
+      });
+    });
+
+    return group;
+  }
 
   // Unique Slash Commands Catalog (40 Commands across 5 Categories)
   const UNIQUE_COMMAND_CATALOG = [
@@ -119,12 +372,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   ];
 
-  // Initialize variables state with default values
+  // Initialize variables state with default values (respecting active site language)
+  const initialSiteLang = I18N ? I18N.getSiteLang() : "he";
   PROMPTS_DATA.forEach(prompt => {
     userVariables[prompt.id] = {};
+    userEditedFields[prompt.id] = new Set();
+    userLanguageOverride[prompt.id] = false;
+
     prompt.variables.forEach(v => {
-      userVariables[prompt.id][v.id] = v.default;
+      userVariables[prompt.id][v.id] = getLocalizedDefault(prompt, v.id);
     });
+
+    if (PROMPTS_WITH_OUTPUT_LANG.has(prompt.id)) {
+      userVariables[prompt.id]["OUTPUT_LANGUAGE_CODE"] = initialSiteLang;
+      userVariables[prompt.id]["OUTPUT_LANGUAGE_CUSTOM"] = "";
+      userVariables[prompt.id]["OUTPUT_LANGUAGE_CUSTOM_DIR"] = initialSiteLang === "he" ? "rtl" : "ltr";
+    }
 
     // Custom steps initialization for gpt_step_image
     if (prompt.id === "gpt_step_image") {
@@ -148,7 +411,7 @@ document.addEventListener("DOMContentLoaded", () => {
       userVariables[prompt.id]["WARDROBE_STYLE"] = "tailored_contrast";
       userVariables[prompt.id]["CUSTOM_WARDROBE"] = "";
       userVariables[prompt.id]["NAME_TEXT"] = "Tiferet";
-      userVariables[prompt.id]["ENGRAVED_TEXT"] = 'חג ט"ו בשבט שמח!';
+      userVariables[prompt.id]["ENGRAVED_TEXT"] = getLocalizedDefault(prompt, "ENGRAVED_TEXT");
       userVariables[prompt.id]["DISPLAY_ITEMS"] = "an exquisite arrangement of premium Tu BiShvat fruits—glistening Medjool dates, honey-glazed apricots, ruby-red pomegranate seeds, and vibrant tropical fruits—styled like high-end jewelry";
       userVariables[prompt.id]["CAMERA_LENS"] = "85mm";
       userVariables[prompt.id]["LIGHTING"] = "softbox_rim";
@@ -179,24 +442,27 @@ document.addEventListener("DOMContentLoaded", () => {
     
     const query = filterQuery.trim().toLowerCase();
     const filteredPrompts = PROMPTS_DATA.filter(prompt => {
+      const meta = getPromptMeta(prompt);
       return (
+        meta.title.toLowerCase().includes(query) ||
         prompt.title.toLowerCase().includes(query) ||
         prompt.subtitle.toLowerCase().includes(query) ||
-        prompt.description.toLowerCase().includes(query) ||
-        prompt.category.toLowerCase().includes(query)
+        meta.description.toLowerCase().includes(query) ||
+        meta.category.toLowerCase().includes(query)
       );
     });
 
     if (filteredPrompts.length === 0) {
       promptsListContainer.innerHTML = `
         <div class="bento-card span-12" style="text-align: center; padding: 3rem;">
-          <p style="color: var(--text-muted);">לא נמצאו פרומפטים.</p>
+          <p style="color: var(--text-muted);">${t("noPromptsFound")}</p>
         </div>
       `;
       return;
     }
 
     filteredPrompts.forEach(prompt => {
+      const meta = getPromptMeta(prompt);
       const card = document.createElement("div");
       card.className = `bento-card prompt-card ${prompt.id === activePromptId ? 'prompt-card-active' : ''}`;
       card.dataset.id = prompt.id;
@@ -206,14 +472,14 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="prompt-icon">
             ${prompt.icon}
           </div>
-          <span class="prompt-category">${prompt.category}</span>
+          <span class="prompt-category">${meta.category}</span>
         </div>
         <div class="prompt-card-main">
-          <h3 class="prompt-card-title">${prompt.title}</h3>
+          <h3 class="prompt-card-title">${meta.title}</h3>
         </div>
         <div class="prompt-card-footer">
           <span class="prompt-action-link">
-            התאמת פרומפט
+            ${t("customizePromptCard")}
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" class="action-arrow" style="width:16px;height:16px;"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
           </span>
         </div>
@@ -228,7 +494,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Select Prompt and load into workspace
-  function selectPrompt(promptId) {
+  function selectPrompt(promptId, options = {}) {
     activePromptId = promptId;
     
     // Show and activate workspace with animation class
@@ -248,10 +514,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const prompt = PROMPTS_DATA.find(p => p.id === promptId);
     if (!prompt) return;
 
+    const meta = getPromptMeta(prompt);
+
     // Update Workspace title
     workspaceTitle.innerHTML = `
       ${prompt.icon}
-      התאמת משתני ${prompt.title}
+      ${t("workspaceTitlePrefix")} ${meta.title}
     `;
 
     // Generate variables inputs
@@ -261,32 +529,36 @@ document.addEventListener("DOMContentLoaded", () => {
       const topicGroup = document.createElement("div");
       topicGroup.className = "var-input-group";
       topicGroup.innerHTML = `
-        <label for="input-TOPIC">נושא כללי של ההדרכה</label>
-        <textarea id="input-TOPIC" rows="2">${userVariables[promptId]["TOPIC"] || ""}</textarea>
+        <label for="input-TOPIC">${t("gptTopicLabel")}</label>
+        <textarea id="input-TOPIC" rows="2">${escapeHTML(userVariables[promptId]["TOPIC"] || "")}</textarea>
       `;
       variablesForm.appendChild(topicGroup);
+
+      // 2. Output Language & Step Direction selector
+      variablesForm.appendChild(createOutputLanguageControl(promptId, t("gptOutputLangLabel")));
       
-      // 2. Steps Count select
+      // 3. Steps Count select
       const countGroup = document.createElement("div");
       countGroup.className = "var-input-group";
       const currentCount = parseInt(userVariables[promptId]["STEPS_COUNT"] || "3");
+      const suffix = t("gptStepsSuffix");
       countGroup.innerHTML = `
-        <label for="input-STEPS_COUNT">מספר השלבים בהדרכה</label>
+        <label for="input-STEPS_COUNT">${t("gptStepsCountLabel")}</label>
         <select id="input-STEPS_COUNT" class="steps-count-select">
-          <option value="2" ${currentCount === 2 ? 'selected' : ''}>2 שלבים</option>
-          <option value="3" ${currentCount === 3 ? 'selected' : ''}>3 שלבים</option>
-          <option value="4" ${currentCount === 4 ? 'selected' : ''}>4 שלבים</option>
-          <option value="5" ${currentCount === 5 ? 'selected' : ''}>5 שלבים</option>
-          <option value="6" ${currentCount === 6 ? 'selected' : ''}>6 שלבים</option>
-          <option value="7" ${currentCount === 7 ? 'selected' : ''}>7 שלבים</option>
-          <option value="8" ${currentCount === 8 ? 'selected' : ''}>8 שלבים</option>
-          <option value="9" ${currentCount === 9 ? 'selected' : ''}>9 שלבים</option>
-          <option value="10" ${currentCount === 10 ? 'selected' : ''}>10 שלבים</option>
+          <option value="2" ${currentCount === 2 ? 'selected' : ''}>2 ${suffix}</option>
+          <option value="3" ${currentCount === 3 ? 'selected' : ''}>3 ${suffix}</option>
+          <option value="4" ${currentCount === 4 ? 'selected' : ''}>4 ${suffix}</option>
+          <option value="5" ${currentCount === 5 ? 'selected' : ''}>5 ${suffix}</option>
+          <option value="6" ${currentCount === 6 ? 'selected' : ''}>6 ${suffix}</option>
+          <option value="7" ${currentCount === 7 ? 'selected' : ''}>7 ${suffix}</option>
+          <option value="8" ${currentCount === 8 ? 'selected' : ''}>8 ${suffix}</option>
+          <option value="9" ${currentCount === 9 ? 'selected' : ''}>9 ${suffix}</option>
+          <option value="10" ${currentCount === 10 ? 'selected' : ''}>10 ${suffix}</option>
         </select>
       `;
       variablesForm.appendChild(countGroup);
 
-      // 3. Dynamic steps container
+      // 4. Dynamic steps container
       const stepsContainer = document.createElement("div");
       stepsContainer.id = "dynamic-steps-container";
       variablesForm.appendChild(stepsContainer);
@@ -301,8 +573,8 @@ document.addEventListener("DOMContentLoaded", () => {
           stepGroup.className = "var-input-group";
           stepGroup.style.marginTop = "0.75rem";
           stepGroup.innerHTML = `
-            <label for="input-${stepKey}">תיאור שלב ${i}</label>
-            <input type="text" id="input-${stepKey}" value="${defaultVal}" placeholder="הזן מה להציג בשלב ${i}..." />
+            <label for="input-${stepKey}">${t("gptStepLabel")} ${i}</label>
+            <input type="text" id="input-${stepKey}" value="${escapeHTML(defaultVal)}" placeholder="${t("gptStepPlaceholder")} ${i}..." />
           `;
           stepsContainer.appendChild(stepGroup);
 
@@ -310,6 +582,7 @@ document.addEventListener("DOMContentLoaded", () => {
           const input = stepGroup.querySelector(`#input-${stepKey}`);
           input.addEventListener("input", (e) => {
             userVariables[promptId][stepKey] = e.target.value;
+            markFieldEdited(promptId, stepKey);
             updateCodePreview();
           });
         }
@@ -322,6 +595,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const topicInput = topicGroup.querySelector("#input-TOPIC");
       topicInput.addEventListener("input", (e) => {
         userVariables[promptId]["TOPIC"] = e.target.value;
+        markFieldEdited(promptId, "TOPIC");
         updateCodePreview();
       });
 
@@ -330,6 +604,7 @@ document.addEventListener("DOMContentLoaded", () => {
       countSelect.addEventListener("change", (e) => {
         const val = parseInt(e.target.value);
         userVariables[promptId]["STEPS_COUNT"] = val.toString();
+        markFieldEdited(promptId, "STEPS_COUNT");
         renderStepInputs(val);
         updateCodePreview();
       });
@@ -341,13 +616,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const currentMode = userVariables[promptId]["MODE"] || "image_based";
       
       modeGroup.innerHTML = `
-        <label>סוג יצירת התמונה (מקור)</label>
+        <label>${t("uniqueModeLabel")}</label>
         <div class="mode-toggle-group">
           <button type="button" class="mode-btn ${currentMode === 'image_based' ? 'active' : ''}" data-mode="image_based">
-            📸 על בסיס תמונה שלכם (Refinement)
+            ${t("uniqueModeImage")}
           </button>
           <button type="button" class="mode-btn ${currentMode === 'text_based' ? 'active' : ''}" data-mode="text_based">
-            ✨ מאפס, מנושא (Concept)
+            ${t("uniqueModeText")}
           </button>
         </div>
       `;
@@ -367,12 +642,12 @@ document.addEventListener("DOMContentLoaded", () => {
       audienceGroup.className = "var-input-group";
       const currentAudience = userVariables[promptId]["AUDIENCE"] || "clinical";
       audienceGroup.innerHTML = `
-        <label for="input-AUDIENCE">קהל יעד / סגנון מבוקש</label>
+        <label for="input-AUDIENCE">${t("uniqueAudienceLabel")}</label>
         <select id="input-AUDIENCE" class="steps-count-select">
-          <option value="clinical" ${currentAudience === 'clinical' ? 'selected' : ''}>🩺 צוותים קליניים ורופאים</option>
-          <option value="patient" ${currentAudience === 'patient' ? 'selected' : ''}>💚 מטופלים ומשפחות</option>
-          <option value="tech" ${currentAudience === 'tech' ? 'selected' : ''}>🚀 מיתוג וחדשנות HealthTech</option>
-          <option value="gala_greeting" ${currentAudience === 'gala_greeting' ? 'selected' : ''}>✨ הזמנות, ברכות ואירועי שיא</option>
+          <option value="clinical" ${currentAudience === 'clinical' ? 'selected' : ''}>${t("uniqueAudClinical")}</option>
+          <option value="patient" ${currentAudience === 'patient' ? 'selected' : ''}>${t("uniqueAudPatient")}</option>
+          <option value="tech" ${currentAudience === 'tech' ? 'selected' : ''}>${t("uniqueAudTech")}</option>
+          <option value="gala_greeting" ${currentAudience === 'gala_greeting' ? 'selected' : ''}>${t("uniqueAudGala")}</option>
         </select>
       `;
       variablesForm.appendChild(audienceGroup);
@@ -388,19 +663,19 @@ document.addEventListener("DOMContentLoaded", () => {
       arGroup.className = "var-input-group";
       const currentAR = userVariables[promptId]["ASPECT_RATIO"] || "16:9";
       arGroup.innerHTML = `
-        <label>גודל תמונה / יחס מכלול (Aspect Ratio)</label>
+        <label>${t("uniqueArLabel")}</label>
         <div class="ar-toggle-group">
           <button type="button" class="ar-btn ${currentAR === '16:9' ? 'active' : ''}" data-ar="16:9">
             <span class="ar-icon">16:9</span>
-            <span class="ar-label">לרוחב / מסכים</span>
+            <span class="ar-label">${t("uniqueAr169")}</span>
           </button>
           <button type="button" class="ar-btn ${currentAR === '1:1' ? 'active' : ''}" data-ar="1:1">
             <span class="ar-icon">1:1</span>
-            <span class="ar-label">ריבוע / פוסטים</span>
+            <span class="ar-label">${t("uniqueAr11")}</span>
           </button>
           <button type="button" class="ar-btn ${currentAR === '9:16' ? 'active' : ''}" data-ar="9:16">
             <span class="ar-icon">9:16</span>
-            <span class="ar-label">לאורך / סטוריז</span>
+            <span class="ar-label">${t("uniqueAr916")}</span>
           </button>
         </div>
       `;
@@ -419,13 +694,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const topicGroup = document.createElement("div");
       topicGroup.className = "var-input-group";
       topicGroup.innerHTML = `
-        <label for="input-TOPIC">נושא קליני / תיאור התמונה המבוקשת</label>
-        <textarea id="input-TOPIC" rows="2" placeholder="הזן את שם המכשיר, המושג או התהליך הרפואי...">${userVariables[promptId]["TOPIC"] || ""}</textarea>
+        <label for="input-TOPIC">${t("uniqueTopicLabel")}</label>
+        <textarea id="input-TOPIC" rows="2" placeholder="${escapeHTML(t("uniqueTopicPlaceholder"))}">${escapeHTML(userVariables[promptId]["TOPIC"] || "")}</textarea>
       `;
       variablesForm.appendChild(topicGroup);
 
       topicGroup.querySelector("#input-TOPIC").addEventListener("input", (e) => {
         userVariables[promptId]["TOPIC"] = e.target.value;
+        markFieldEdited(promptId, "TOPIC");
         updateCodePreview();
       });
 
@@ -433,7 +709,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const selectedBarGroup = document.createElement("div");
       selectedBarGroup.className = "var-input-group";
       selectedBarGroup.innerHTML = `
-        <label>פקודות סלאש שנבחרו לשילוב (לחצו על הפקודות למטה להוספה/הסרה)</label>
+        <label>${t("uniqueSelectedLabel")}</label>
         <div id="selected-commands-bar" class="selected-commands-bar"></div>
       `;
       variablesForm.appendChild(selectedBarGroup);
@@ -445,7 +721,7 @@ document.addEventListener("DOMContentLoaded", () => {
         selectedBar.innerHTML = "";
         const selectedArr = userVariables[promptId]["SELECTED_COMMANDS"] || [];
         if (selectedArr.length === 0) {
-          selectedBar.innerHTML = `<span style="font-size: 0.8rem; color: var(--text-muted);">טרם נבחרו פקודות. לחצו על כרטיסיות הפקודות למטה.</span>`;
+          selectedBar.innerHTML = `<span style="font-size: 0.8rem; color: var(--text-muted);">${t("uniqueSelectedEmpty")}</span>`;
           return;
         }
 
@@ -454,7 +730,7 @@ document.addEventListener("DOMContentLoaded", () => {
           tag.className = "selected-cmd-tag";
           tag.innerHTML = `
             ${cmdCode}
-            <button type="button" class="remove-cmd" title="הסר פקודה" aria-label="הסרת הפקודה ${cmdCode}">&times;</button>
+            <button type="button" class="remove-cmd" title="${t("uniqueRemoveCmdTitle")}" aria-label="${t("uniqueRemoveCmdAria")} ${cmdCode}">&times;</button>
           `;
           tag.querySelector(".remove-cmd").addEventListener("click", (e) => {
             e.stopPropagation();
@@ -485,29 +761,30 @@ document.addEventListener("DOMContentLoaded", () => {
       const renderCatalogCategories = () => {
         catalogContainer.innerHTML = "";
         
-        let categoriesToRender = [...UNIQUE_COMMAND_CATALOG];
+        let indexedCategories = UNIQUE_COMMAND_CATALOG.map((cat, idx) => ({ cat, idx }));
         const audienceVal = userVariables[promptId]["AUDIENCE"];
 
         // Reorder categories based on selected audience
         if (audienceVal === "gala_greeting") {
-          const galaCat = categoriesToRender.find(c => c.category.includes("הזמנות, ברכות ומיתוג"));
-          if (galaCat) {
-            categoriesToRender = [galaCat, ...categoriesToRender.filter(c => c !== galaCat)];
+          const galaItem = indexedCategories.find(item => item.idx === 5);
+          if (galaItem) {
+            indexedCategories = [galaItem, ...indexedCategories.filter(item => item !== galaItem)];
           }
         } else if (audienceVal === "patient") {
-          const patientCat = categoriesToRender.find(c => c.category.includes("להסביר תהליך וקשרים"));
-          if (patientCat) {
-            categoriesToRender = [patientCat, ...categoriesToRender.filter(c => c !== patientCat)];
+          const patientItem = indexedCategories.find(item => item.idx === 1);
+          if (patientItem) {
+            indexedCategories = [patientItem, ...indexedCategories.filter(item => item !== patientItem)];
           }
         }
 
-        categoriesToRender.forEach(cat => {
+        indexedCategories.forEach(({ cat, idx }) => {
+          const enCat = isEn() && I18N && I18N.UNIQUE_CATALOG_EN[idx] ? I18N.UNIQUE_CATALOG_EN[idx] : null;
           const catBlock = document.createElement("div");
           catBlock.className = "command-category-block";
 
           const catTitle = document.createElement("div");
           catTitle.className = "command-category-title";
-          catTitle.innerText = cat.category;
+          catTitle.innerText = enCat ? enCat.category : cat.category;
           catBlock.appendChild(catTitle);
 
           const chipsGrid = document.createElement("div");
@@ -519,15 +796,16 @@ document.addEventListener("DOMContentLoaded", () => {
             chip.dataset.code = cmd.code;
 
             const isImageBased = cmd.mode === "image_based";
-            const badgeText = isImageBased ? "על תמונה שלכם" : "מאפס, מנושא";
+            const badgeText = isImageBased ? t("uniqueBadgeImage") : t("uniqueBadgeText");
             const badgeClass = isImageBased ? "badge-image-based" : "badge-text-based";
+            const cmdDesc = (enCat && enCat.commands[cmd.code]) ? enCat.commands[cmd.code] : cmd.desc;
 
             chip.innerHTML = `
               <div class="command-chip-header">
                 <span class="command-code">${cmd.code}</span>
                 <span class="command-target-badge ${badgeClass}">${badgeText}</span>
               </div>
-              <p class="command-desc">${cmd.desc}</p>
+              <p class="command-desc">${cmdDesc}</p>
             `;
 
             chip.addEventListener("click", () => {
@@ -565,7 +843,7 @@ document.addEventListener("DOMContentLoaded", () => {
       helperBanner.className = "var-helper-badge";
       helperBanner.innerHTML = `
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" /></svg>
-        <span>מערכת הנדסת פרומפטים לתמונות תדמית: התאמה מגדרית, מפרט טקסטיל מוחשי ודירקטיבות תאורה ועדשות</span>
+        <span>${t("bhHelperBanner")}</span>
       `;
       variablesForm.appendChild(helperBanner);
 
@@ -575,16 +853,16 @@ document.addEventListener("DOMContentLoaded", () => {
       const currentGender = userVariables[promptId]["GENDER"] || "woman_covered";
       
       genderGroup.innerHTML = `
-        <label>1. הגדרת מגדר וסממני זהות / שיער (בסיס אנטומי וסממני דמות)</label>
+        <label>${t("bhGenderLabel")}</label>
         <div class="mode-toggle-group cols-3">
           <button type="button" class="mode-btn ${currentGender === 'woman_covered' ? 'active' : ''}" data-gender="woman_covered">
-            🧕 אישה (כיסוי ראש צנוע)
+            ${t("bhGenderWomanCovered")}
           </button>
           <button type="button" class="mode-btn ${currentGender === 'woman_styled' ? 'active' : ''}" data-gender="woman_styled">
-            👩 אישה (שיער מעוצב פזור)
+            ${t("bhGenderWomanStyled")}
           </button>
           <button type="button" class="mode-btn ${currentGender === 'man' ? 'active' : ''}" data-gender="man">
-            👨 גבר (חליפה וסממנים גבריים)
+            ${t("bhGenderMan")}
           </button>
         </div>
       `;
@@ -594,16 +872,25 @@ document.addEventListener("DOMContentLoaded", () => {
       const scenarioGroup = document.createElement("div");
       scenarioGroup.className = "var-input-group";
       const currentScenario = userVariables[promptId]["SCENARIO"] || "3d_letters";
+      const scenLabels = isEn() ? I18N.BH_SCENARIOS_EN : {
+        "3d_letters": "🔤 אותיות 3D ענקיות מזהב 18K וקריסטל (Zen-Tech Studio - דוגמאות 6, 7, 8)",
+        marble_table: "🏛️ שולחן שיש קררה לבן, פירות/מוצרים וכיתוב זהב חרוט (דוגמאות 1, 2)",
+        open_executive_office: "🏢 משרד מנהלים מרווח ומואר - ללא שולחן מפריד לפתיחות (דוגמה 3)",
+        linkedin_headshot: "💼 הדשוט סמכותי ומנהיגותי ל-LinkedIn בזווית נמוכה קלה (דוגמה 4)",
+        social_avatar: "📱 תמונת פרופיל סטודיו מוארת ונקייה לרשתות חברתיות (דוגמה 5)",
+        executive_lounge: "☕ לאונג' מנהלים יוקרתי עם קיר עץ אקוסטי וסביבת עבודה",
+        custom: "✍️ סצנה בהתאמה אישית חופשית (Custom Scenario)"
+      };
       scenarioGroup.innerHTML = `
-        <label for="input-SCENARIO">2. קונספט וסביבת הצילום (קומפוזיציה ותפאורה)</label>
+        <label for="input-SCENARIO">${t("bhScenarioLabel")}</label>
         <select id="input-SCENARIO" class="steps-count-select">
-          <option value="3d_letters" ${currentScenario === '3d_letters' ? 'selected' : ''}>🔤 אותיות 3D ענקיות מזהב 18K וקריסטל (Zen-Tech Studio - דוגמאות 6, 7, 8)</option>
-          <option value="marble_table" ${currentScenario === 'marble_table' ? 'selected' : ''}>🏛️ שולחן שיש קררה לבן, פירות/מוצרים וכיתוב זהב חרוט (דוגמאות 1, 2)</option>
-          <option value="open_executive_office" ${currentScenario === 'open_executive_office' ? 'selected' : ''}>🏢 משרד מנהלים מרווח ומואר - ללא שולחן מפריד לפתיחות (דוגמה 3)</option>
-          <option value="linkedin_headshot" ${currentScenario === 'linkedin_headshot' ? 'selected' : ''}>💼 הדשוט סמכותי ומנהיגותי ל-LinkedIn בזווית נמוכה קלה (דוגמה 4)</option>
-          <option value="social_avatar" ${currentScenario === 'social_avatar' ? 'selected' : ''}>📱 תמונת פרופיל סטודיו מוארת ונקייה לרשתות חברתיות (דוגמה 5)</option>
-          <option value="executive_lounge" ${currentScenario === 'executive_lounge' ? 'selected' : ''}>☕ לאונג' מנהלים יוקרתי עם קיר עץ אקוסטי וסביבת עבודה</option>
-          <option value="custom" ${currentScenario === 'custom' ? 'selected' : ''}>✍️ סצנה בהתאמה אישית חופשית (Custom Scenario)</option>
+          <option value="3d_letters" ${currentScenario === '3d_letters' ? 'selected' : ''}>${scenLabels["3d_letters"]}</option>
+          <option value="marble_table" ${currentScenario === 'marble_table' ? 'selected' : ''}>${scenLabels.marble_table}</option>
+          <option value="open_executive_office" ${currentScenario === 'open_executive_office' ? 'selected' : ''}>${scenLabels.open_executive_office}</option>
+          <option value="linkedin_headshot" ${currentScenario === 'linkedin_headshot' ? 'selected' : ''}>${scenLabels.linkedin_headshot}</option>
+          <option value="social_avatar" ${currentScenario === 'social_avatar' ? 'selected' : ''}>${scenLabels.social_avatar}</option>
+          <option value="executive_lounge" ${currentScenario === 'executive_lounge' ? 'selected' : ''}>${scenLabels.executive_lounge}</option>
+          <option value="custom" ${currentScenario === 'custom' ? 'selected' : ''}>${scenLabels.custom}</option>
         </select>
       `;
       variablesForm.appendChild(scenarioGroup);
@@ -620,48 +907,52 @@ document.addEventListener("DOMContentLoaded", () => {
           const nameGroup = document.createElement("div");
           nameGroup.className = "var-input-group";
           nameGroup.innerHTML = `
-            <label for="input-NAME_TEXT">שם הדמות / המותג המעוצב באותיות 3D מזהב וקריסטל</label>
-            <input type="text" id="input-NAME_TEXT" value="${escapeHTML(userVariables[promptId]["NAME_TEXT"] || "Tiferet")}" placeholder="הקלד שם (באנגלית או עברית, למשל: Tiferet)..." />
+            <label for="input-NAME_TEXT">${t("bhNameTextLabel")}</label>
+            <input type="text" id="input-NAME_TEXT" value="${escapeHTML(userVariables[promptId]["NAME_TEXT"] || "Tiferet")}" placeholder="${escapeHTML(t("bhNameTextPlaceholder"))}" />
           `;
           scenarioDetailsContainer.appendChild(nameGroup);
           nameGroup.querySelector("#input-NAME_TEXT").addEventListener("input", (e) => {
             userVariables[promptId]["NAME_TEXT"] = e.target.value;
+            markFieldEdited(promptId, "NAME_TEXT");
             updateCodePreview();
           });
         } else if (scen === "marble_table") {
           const textGroup = document.createElement("div");
           textGroup.className = "var-input-group";
           textGroup.innerHTML = `
-            <label for="input-ENGRAVED_TEXT">הכיתוב שייחרט באותיות זהב 18K על שולחן השיש</label>
-            <input type="text" id="input-ENGRAVED_TEXT" value="${escapeHTML(userVariables[promptId]["ENGRAVED_TEXT"] || 'חג ט\"ו בשבט שמח!')}" placeholder="הקלד את הכיתוב שרוצים שיופיע חרוט בזהב..." />
+            <label for="input-ENGRAVED_TEXT">${t("bhEngravedLabel")}</label>
+            <input type="text" id="input-ENGRAVED_TEXT" value="${escapeHTML(userVariables[promptId]["ENGRAVED_TEXT"] || "")}" placeholder="${escapeHTML(t("bhEngravedPlaceholder"))}" />
           `;
           scenarioDetailsContainer.appendChild(textGroup);
           textGroup.querySelector("#input-ENGRAVED_TEXT").addEventListener("input", (e) => {
             userVariables[promptId]["ENGRAVED_TEXT"] = e.target.value;
+            markFieldEdited(promptId, "ENGRAVED_TEXT");
             updateCodePreview();
           });
 
           const itemsGroup = document.createElement("div");
           itemsGroup.className = "var-input-group";
           itemsGroup.innerHTML = `
-            <label for="input-DISPLAY_ITEMS">סידור פריטים / מוצרים על שולחן השיש (פירות, ירקות או כל פריט מיתוגי)</label>
-            <textarea id="input-DISPLAY_ITEMS" rows="2" placeholder="למשל: סידור פירות ט&quot;ו בשבט יוקרתיים, לפטופ יוקרתי, או מוצרי החברה...">${escapeHTML(userVariables[promptId]["DISPLAY_ITEMS"] || "")}</textarea>
+            <label for="input-DISPLAY_ITEMS">${t("bhDisplayItemsLabel")}</label>
+            <textarea id="input-DISPLAY_ITEMS" rows="2" placeholder="${escapeHTML(t("bhDisplayItemsPlaceholder"))}">${escapeHTML(userVariables[promptId]["DISPLAY_ITEMS"] || "")}</textarea>
           `;
           scenarioDetailsContainer.appendChild(itemsGroup);
           itemsGroup.querySelector("#input-DISPLAY_ITEMS").addEventListener("input", (e) => {
             userVariables[promptId]["DISPLAY_ITEMS"] = e.target.value;
+            markFieldEdited(promptId, "DISPLAY_ITEMS");
             updateCodePreview();
           });
         } else if (scen === "custom") {
           const customGroup = document.createElement("div");
           customGroup.className = "var-input-group";
           customGroup.innerHTML = `
-            <label for="input-CUSTOM_SCENARIO">תיאור סצנה ומיקום בהתאמה אישית</label>
-            <textarea id="input-CUSTOM_SCENARIO" rows="2" placeholder="תאר את הרקע, הסביבה והקומפוזיציה המבוקשת...">${escapeHTML(userVariables[promptId]["CUSTOM_SCENARIO"] || "")}</textarea>
+            <label for="input-CUSTOM_SCENARIO">${t("bhCustomScenarioLabel")}</label>
+            <textarea id="input-CUSTOM_SCENARIO" rows="2" placeholder="${escapeHTML(t("bhCustomScenarioPlaceholder"))}">${escapeHTML(userVariables[promptId]["CUSTOM_SCENARIO"] || "")}</textarea>
           `;
           scenarioDetailsContainer.appendChild(customGroup);
           customGroup.querySelector("#input-CUSTOM_SCENARIO").addEventListener("input", (e) => {
             userVariables[promptId]["CUSTOM_SCENARIO"] = e.target.value;
+            markFieldEdited(promptId, "CUSTOM_SCENARIO");
             updateCodePreview();
           });
         }
@@ -680,10 +971,10 @@ document.addEventListener("DOMContentLoaded", () => {
       wardrobeGroup.className = "var-input-group";
       
       wardrobeGroup.innerHTML = `
-        <label for="input-WARDROBE_STYLE">3. מפרט טקסטיל וגזרה מגדרית (Materials Specification)</label>
+        <label for="input-WARDROBE_STYLE">${t("bhWardrobeLabel")}</label>
         <select id="input-WARDROBE_STYLE" class="steps-count-select"></select>
         <div id="custom-wardrobe-container" style="display: none; margin-top: 0.5rem;">
-          <textarea id="input-CUSTOM_WARDROBE" rows="2" placeholder="תאר את סוג האריג, הצבעים וגזרת הלבוש (למשל: Navy blue wool blazer, crisp white poplin shirt)...">${escapeHTML(userVariables[promptId]["CUSTOM_WARDROBE"] || "")}</textarea>
+          <textarea id="input-CUSTOM_WARDROBE" rows="2" placeholder="${escapeHTML(t("bhCustomWardrobePlaceholder"))}">${escapeHTML(userVariables[promptId]["CUSTOM_WARDROBE"] || "")}</textarea>
         </div>
       `;
       variablesForm.appendChild(wardrobeGroup);
@@ -696,7 +987,9 @@ document.addEventListener("DOMContentLoaded", () => {
         wardrobeSelect.innerHTML = "";
         let options = [];
 
-        if (gender === "man") {
+        if (isEn()) {
+          options = I18N.BH_WARDROBE_EN[gender] || I18N.BH_WARDROBE_EN.woman_covered;
+        } else if (gender === "man") {
           options = [
             { val: "tailored_business", text: "👔 מחויט עסקי קלאסי (חליפת צמר כהה, חולצה מכופתרת לבנה צחורה מכותנה פופלין)" },
             { val: "tailored_contrast", text: "🕶️ High-Contrast יוקרתי (חולצה לבנה מכופתרת תחת בלייזר שחור מחויט ומכנסי גרפיט)" },
@@ -717,7 +1010,6 @@ document.addEventListener("DOMContentLoaded", () => {
             { val: "custom", text: "✍️ לבוש בהתאמה אישית (הקלד חופשי)" }
           ];
         } else {
-          // woman_covered
           options = [
             { val: "tailored_contrast", text: "🕶️ High-Contrast נשי מחוטב (שמלה שחורה צנועה זורמת ובלייזר שנהב מותאם לגוף)" },
             { val: "tailored_feminine_cinched", text: "👑 חליפה נשית צנועה מחוטבת (Feminine Cinched Suit - תפרי פרינסס וגזרה נשית)" },
@@ -770,14 +1062,21 @@ document.addEventListener("DOMContentLoaded", () => {
       const lensGroup = document.createElement("div");
       lensGroup.className = "var-input-group";
       const currentLens = userVariables[promptId]["CAMERA_LENS"] || "85mm";
+      const lensLabels = isEn() ? I18N.BH_LENSES_EN : {
+        "85mm": "📷 85mm f/1.8 – הברירת-מחדל המושלמת לפורטרט מחמיא והפרדת רקע רכה (Blooming Bokeh)",
+        "100mm": "🔍 100mm f/1.4 – תקריב פנים הדוק ל-LinkedIn ופוקוס חד על העיניים (Extreme Detail)",
+        "50mm": "🌿 50mm f/1.8 – מראה תיעודי, טבעי ונקי ללא עיוותי פרספקטיבה (Documentary Clean)",
+        "35mm": "📱 35mm – יומיומי ואותנטי, לכידת סביבת העבודה הרחבה",
+        camera_roll: "📸 סגנון דוקומנטרי אותנטי (Handheld / Camera Roll Aesthetic)"
+      };
       lensGroup.innerHTML = `
-        <label for="input-CAMERA_LENS">4. מפרט אופטי ועומק שדה (Focal Length & Lens Aesthetics)</label>
+        <label for="input-CAMERA_LENS">${t("bhLensLabel")}</label>
         <select id="input-CAMERA_LENS" class="steps-count-select">
-          <option value="85mm" ${currentLens === '85mm' ? 'selected' : ''}>📷 85mm f/1.8 – הברירת-מחדל המושלמת לפורטרט מחמיא והפרדת רקע רכה (Blooming Bokeh)</option>
-          <option value="100mm" ${currentLens === '100mm' ? 'selected' : ''}>🔍 100mm f/1.4 – תקריב פנים הדוק ל-LinkedIn ופוקוס חד על העיניים (Extreme Detail)</option>
-          <option value="50mm" ${currentLens === '50mm' ? 'selected' : ''}>🌿 50mm f/1.8 – מראה תיעודי, טבעי ונקי ללא עיוותי פרספקטיבה (Documentary Clean)</option>
-          <option value="35mm" ${currentLens === '35mm' ? 'selected' : ''}>📱 35mm – יומיומי ואותנטי, לכידת סביבת העבודה הרחבה</option>
-          <option value="camera_roll"  ${currentLens === 'camera_roll' ? 'selected' : ''}>📸 סגנון דוקומנטרי אותנטי (Handheld / Camera Roll Aesthetic)</option>
+          <option value="85mm" ${currentLens === '85mm' ? 'selected' : ''}>${lensLabels["85mm"]}</option>
+          <option value="100mm" ${currentLens === '100mm' ? 'selected' : ''}>${lensLabels["100mm"]}</option>
+          <option value="50mm" ${currentLens === '50mm' ? 'selected' : ''}>${lensLabels["50mm"]}</option>
+          <option value="35mm" ${currentLens === '35mm' ? 'selected' : ''}>${lensLabels["35mm"]}</option>
+          <option value="camera_roll" ${currentLens === 'camera_roll' ? 'selected' : ''}>${lensLabels.camera_roll}</option>
         </select>
       `;
       variablesForm.appendChild(lensGroup);
@@ -791,13 +1090,19 @@ document.addEventListener("DOMContentLoaded", () => {
       const lightingGroup = document.createElement("div");
       lightingGroup.className = "var-input-group";
       const currentLighting = userVariables[promptId]["LIGHTING"] || "softbox_rim";
+      const lightLabels = isEn() ? I18N.BH_LIGHTING_EN : {
+        softbox_rim: "💡 סופט-בוקס סטודיו ממוקד ותאורת שוליים מוזהבת (Dedicated Soft-Box & Golden Rim Light)",
+        window_leaf: "🪟 אור חלון טבעי מהצד עם צללים שבורים אותנטיים (Soft window light casting leaf-like shadows)",
+        sun_drenched: "☀️ אור יום טבעי שוטף וקרני שמש עדינות (Sun-drenched natural daylight)",
+        high_key_shadowless: "⚡ High-Key Studio זוהר ונקי ללא צללים (Radiant shadowless high-key)"
+      };
       lightingGroup.innerHTML = `
-        <label for="input-LIGHTING">5. ארכיטקטורת תאורה וכיווניות צללים (Directional Lighting Architecture)</label>
+        <label for="input-LIGHTING">${t("bhLightingLabel")}</label>
         <select id="input-LIGHTING" class="steps-count-select">
-          <option value="softbox_rim" ${currentLighting === 'softbox_rim' ? 'selected' : ''}>💡 סופט-בוקס סטודיו ממוקד ותאורת שוליים מוזהבת (Dedicated Soft-Box & Golden Rim Light)</option>
-          <option value="window_leaf" ${currentLighting === 'window_leaf' ? 'selected' : ''}>🪟 אור חלון טבעי מהצד עם צללים שבורים אותנטיים (Soft window light casting leaf-like shadows)</option>
-          <option value="sun_drenched" ${currentLighting === 'sun_drenched' ? 'selected' : ''}>☀️ אור יום טבעי שוטף וקרני שמש עדינות (Sun-drenched natural daylight)</option>
-          <option value="high_key_shadowless" ${currentLighting === 'high_key_shadowless' ? 'selected' : ''}>⚡ High-Key Studio זוהר ונקי ללא צללים (Radiant shadowless high-key)</option>
+          <option value="softbox_rim" ${currentLighting === 'softbox_rim' ? 'selected' : ''}>${lightLabels.softbox_rim}</option>
+          <option value="window_leaf" ${currentLighting === 'window_leaf' ? 'selected' : ''}>${lightLabels.window_leaf}</option>
+          <option value="sun_drenched" ${currentLighting === 'sun_drenched' ? 'selected' : ''}>${lightLabels.sun_drenched}</option>
+          <option value="high_key_shadowless" ${currentLighting === 'high_key_shadowless' ? 'selected' : ''}>${lightLabels.high_key_shadowless}</option>
         </select>
       `;
       variablesForm.appendChild(lightingGroup);
@@ -812,13 +1117,13 @@ document.addEventListener("DOMContentLoaded", () => {
       realismGroup.className = "var-input-group";
       const currentRealism = userVariables[promptId]["REALISM_MODE"] || "authentic_skin";
       realismGroup.innerHTML = `
-        <label>6. דירקטיבת אותנטיות אנושית (עור טבעי מול מונחי באזז)</label>
+        <label>${t("bhRealismLabel")}</label>
         <div class="mode-toggle-group cols-2">
           <button type="button" class="mode-btn ${currentRealism === 'authentic_skin' ? 'active' : ''}" data-realism="authentic_skin">
-            🌿 ריאליזם אותנטי (נקבוביות עור, פגמים טבעיים)
+            ${t("bhRealismAuthentic")}
           </button>
           <button type="button" class="mode-btn ${currentRealism === 'polished_studio' ? 'active' : ''}" data-realism="polished_studio">
-            💎 סטודיו מלוטש והיי-אנד (8K Masterpiece Style)
+            ${t("bhRealismPolished")}
           </button>
         </div>
       `;
@@ -838,19 +1143,19 @@ document.addEventListener("DOMContentLoaded", () => {
       actionGroup.className = "var-input-group";
       const currentAction = userVariables[promptId]["ACTION_MODE"] || "generate";
       actionGroup.innerHTML = `
-        <label>7. מצב פעולה (יצירה חדשה / עריכה נקודתית)</label>
+        <label>${t("bhActionLabel")}</label>
         <div class="mode-toggle-group cols-2">
           <button type="button" class="mode-btn ${currentAction === 'generate' ? 'active' : ''}" data-action="generate">
-            ✨ יצירת תמונה חדשה מאפס
+            ${t("bhActionGenerate")}
           </button>
           <button type="button" class="mode-btn ${currentAction === 'edit' ? 'active' : ''}" data-action="edit">
-            🎯 הוראת עריכה נקודתית (שימור 100% קיים)
+            ${t("bhActionEdit")}
           </button>
         </div>
         <div id="edit-instruction-container" style="display: ${currentAction === 'edit' ? 'block' : 'none'}; margin-top: 0.75rem;">
-          <label for="input-EDIT_INSTRUCTION" style="color: var(--primary-teal);">מה ברצונך לשנות בתמונה הקיימת? (make no other changes)</label>
-          <input type="text" id="input-EDIT_INSTRUCTION" value="${escapeHTML(userVariables[promptId]["EDIT_INSTRUCTION"] || "change blazer color to deep midnight navy")}" placeholder="למשל: change blazer color to emerald green או add warm gentle smile..." />
-          <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">מתודולוגיית עריכה נקודתית: שימור מלא של תווי הפנים, התאורה והקומפוזיציה, תוך יישום שינוי ממוקד ויחיד.</p>
+          <label for="input-EDIT_INSTRUCTION" style="color: var(--primary-teal);">${t("bhEditInstrLabel")}</label>
+          <input type="text" id="input-EDIT_INSTRUCTION" value="${escapeHTML(userVariables[promptId]["EDIT_INSTRUCTION"] || "change blazer color to deep midnight navy")}" placeholder="${escapeHTML(t("bhEditInstrPlaceholder"))}" />
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">${t("bhEditInstrHint")}</p>
         </div>
       `;
       variablesForm.appendChild(actionGroup);
@@ -879,23 +1184,23 @@ document.addEventListener("DOMContentLoaded", () => {
       arGroup.className = "var-input-group";
       const currentAR = userVariables[promptId]["ASPECT_RATIO"] || "1:1";
       arGroup.innerHTML = `
-        <label>8. יחס גובה-רוחב (Aspect Ratio)</label>
+        <label>${t("bhArLabel")}</label>
         <div class="ar-toggle-group" style="grid-template-columns: repeat(4, 1fr);">
           <button type="button" class="ar-btn ${currentAR === '1:1' ? 'active' : ''}" data-ar="1:1">
             <span class="ar-icon">1:1</span>
-            <span class="ar-label">ריבוע / פרופיל</span>
+            <span class="ar-label">${t("bhAr11")}</span>
           </button>
           <button type="button" class="ar-btn ${currentAR === '4:5' ? 'active' : ''}" data-ar="4:5">
             <span class="ar-icon">4:5</span>
-            <span class="ar-label">פורטרט / פיד</span>
+            <span class="ar-label">${t("bhAr45")}</span>
           </button>
           <button type="button" class="ar-btn ${currentAR === '9:16' ? 'active' : ''}" data-ar="9:16">
             <span class="ar-icon">9:16</span>
-            <span class="ar-label">לאורך / סטורי</span>
+            <span class="ar-label">${t("bhAr916")}</span>
           </button>
           <button type="button" class="ar-btn ${currentAR === '16:9' ? 'active' : ''}" data-ar="16:9">
             <span class="ar-icon">16:9</span>
-            <span class="ar-label">לרוחב / אתר</span>
+            <span class="ar-label">${t("bhAr169")}</span>
           </button>
         </div>
       `;
@@ -914,18 +1219,26 @@ document.addEventListener("DOMContentLoaded", () => {
       variablesForm.innerHTML = `
         <div style="text-align: center; padding: 2rem 1rem; color: var(--text-muted); border: 1px dashed var(--panel-border); border-radius: 10px; background: rgba(255, 255, 255, 0.01); margin-top: 0.5rem;">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8" style="width:36px;height:36px;margin: 0 auto 0.75rem auto;color: var(--primary-teal);display:block;"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-          <p style="font-size: 0.95rem; font-weight: 500; color: #fff; margin-bottom: 0.25rem;">פרומפט מוכן להעתקה</p>
-          <p style="font-size: 0.8rem; line-height: 1.4;">פרומפט זה הינו סטטי ומוכן לשימוש ישיר. אין צורך בהתאמת משתנים.</p>
+          <p style="font-size: 0.95rem; font-weight: 500; color: var(--text-main); margin-bottom: 0.25rem;">${t("staticPromptTitle")}</p>
+          <p style="font-size: 0.8rem; line-height: 1.4;">${t("staticPromptDesc")}</p>
         </div>
       `;
     } else {
       prompt.variables.forEach(variable => {
+        const varMeta = getVariableMeta(promptId, variable);
+
+        // Special interactive Language & Directionality Selector for OUTPUT_LANGUAGE
+        if (variable.id === "OUTPUT_LANGUAGE") {
+          variablesForm.appendChild(createOutputLanguageControl(promptId, varMeta.label));
+          return;
+        }
+
         const inputGroup = document.createElement("div");
         inputGroup.className = "var-input-group";
         
         const label = document.createElement("label");
         label.setAttribute("for", `input-${variable.id}`);
-        label.innerText = variable.label;
+        label.innerText = varMeta.label;
         
         const currentValue = userVariables[promptId][variable.id] || "";
 
@@ -941,7 +1254,10 @@ document.addEventListener("DOMContentLoaded", () => {
           selectElement.style.marginBottom = "0.5rem";
           
           let presetOptions = [];
-          if (isLogoPrompt) {
+          if (isEn() && I18N && I18N.PRESETS_EN) {
+            const bucket = isLogoPrompt ? I18N.PRESETS_EN.logo : I18N.PRESETS_EN.general;
+            presetOptions = bucket[variable.id] || [];
+          } else if (isLogoPrompt) {
             if (variable.id === "LOGO_STYLE") {
               presetOptions = [
                 { name: "בחר סגנון עיצובי ללוגו...", value: "" },
@@ -1062,9 +1378,10 @@ document.addEventListener("DOMContentLoaded", () => {
           textInput.rows = 2;
           textInput.id = `input-${variable.id}`;
           textInput.value = currentValue;
-          textInput.placeholder = variable.placeholder;
+          textInput.placeholder = varMeta.placeholder;
           
           selectElement.addEventListener("change", (e) => {
+            markFieldEdited(promptId, variable.id);
             if (e.target.value === "custom") {
               textInput.value = "";
               textInput.focus();
@@ -1077,6 +1394,7 @@ document.addEventListener("DOMContentLoaded", () => {
           });
           
           textInput.addEventListener("input", (e) => {
+            markFieldEdited(promptId, variable.id);
             userVariables[promptId][variable.id] = e.target.value;
             if (!presetOptions.some(p => p.value === e.target.value && p.value !== "custom")) {
               selectElement.value = "custom";
@@ -1094,7 +1412,7 @@ document.addEventListener("DOMContentLoaded", () => {
         let inputElement;
         
         // Use textarea for long descriptions, input text for shorter items
-        if (variable.id === "CLINICAL_TOPIC" || variable.id === "TECH_NAME" || variable.id === "CLINICAL_PROTOCOL" || variable.id === "VISUAL_ELEMENTS" || variable.id === "BUSINESS_FIELD" || variable.id === "BRAND_VALUES") {
+        if (variable.id === "CLINICAL_TOPIC" || variable.id === "TECH_NAME" || variable.id === "CLINICAL_PROTOCOL" || variable.id === "VISUAL_ELEMENTS" || variable.id === "BUSINESS_FIELD" || variable.id === "BRAND_VALUES" || variable.id === "PRESENTATION_TOPIC") {
           inputElement = document.createElement("textarea");
           inputElement.rows = 3;
         } else {
@@ -1104,10 +1422,11 @@ document.addEventListener("DOMContentLoaded", () => {
         
         inputElement.id = `input-${variable.id}`;
         inputElement.value = currentValue;
-        inputElement.placeholder = variable.placeholder;
+        inputElement.placeholder = varMeta.placeholder;
         
         // Real-time input updates code preview
         inputElement.addEventListener("input", (e) => {
+          markFieldEdited(promptId, variable.id);
           userVariables[promptId][variable.id] = e.target.value;
           updateCodePreview();
         });
@@ -1123,13 +1442,13 @@ document.addEventListener("DOMContentLoaded", () => {
         mindmapGroup.className = "var-input-group";
         const isOn = !!userVariables[promptId]["ADD_MINDMAP"];
         mindmapGroup.innerHTML = `
-          <span class="var-group-label" id="label-ADD_MINDMAP">הוספת הפקודה <bdi dir="ltr">/mindmapimage</bdi> לפרומפט</span>
+          <span class="var-group-label" id="label-ADD_MINDMAP">${t("mindmapLabelPre")} <bdi dir="ltr">/mindmapimage</bdi> ${t("mindmapLabelPost")}</span>
           <div class="mode-toggle-group cols-2" role="group" aria-labelledby="label-ADD_MINDMAP">
             <button type="button" class="mode-btn ${isOn ? 'active' : ''}" data-mindmap="on" aria-pressed="${isOn}">
-              🧠 כן, הוסף <bdi dir="ltr">/mindmapimage</bdi>
+              ${t("mindmapYes")} <bdi dir="ltr">/mindmapimage</bdi>
             </button>
             <button type="button" class="mode-btn ${!isOn ? 'active' : ''}" data-mindmap="off" aria-pressed="${!isOn}">
-              ללא הפקודה
+              ${t("mindmapNo")}
             </button>
           </div>
         `;
@@ -1153,10 +1472,12 @@ document.addEventListener("DOMContentLoaded", () => {
     // Update the live system prompt preview
     updateCodePreview();
 
-    // Scroll smoothly to top since workspace is now the main view
-    setTimeout(() => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }, 50);
+    // Scroll smoothly to top unless refreshing in place (e.g., on site language switch)
+    if (!options.preserveScroll) {
+      setTimeout(() => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }, 50);
+    }
   }
 
   // Update System Prompt Code Block with highlighted tags
@@ -1169,6 +1490,39 @@ document.addEventListener("DOMContentLoaded", () => {
     
     // Replace all placeholders like {CLINICAL_TOPIC} and wrap them with <mark> tags in preview
     let htmlPreviewText = escapeHTML(prompt.template);
+
+    // Helper to update the prompt header directionality badge
+    const setDirBadge = (dir, label) => {
+      if (!promptDirBadge) return;
+      if (!dir) {
+        promptDirBadge.hidden = true;
+        promptPreview.removeAttribute("data-output-dir");
+        return;
+      }
+      promptDirBadge.hidden = false;
+      promptDirBadge.dataset.dir = dir;
+      promptDirBadge.textContent = (dir === "rtl" ? "← " : "→ ") + label;
+      promptPreview.dataset.outputDir = dir;
+    };
+
+    const applyOutputLangReplacements = (promptId) => {
+      const langInfo = getOutputLangInfo(promptId);
+      finalPromptText = finalPromptText
+        .replaceAll("{OUTPUT_LANGUAGE}", langInfo.promptValue)
+        .replaceAll("{LANGUAGE_NAME}", langInfo.nameEn)
+        .replaceAll("{LANGUAGE_DIRECTION_LABEL}", langInfo.directionLabel)
+        .replaceAll("{LANGUAGE_DIRECTION_FLOW}", langInfo.directionFlow);
+
+      htmlPreviewText = htmlPreviewText
+        .replaceAll("{OUTPUT_LANGUAGE}", `<mark>${escapeHTML(langInfo.promptValue)}</mark>`)
+        .replaceAll("{LANGUAGE_NAME}", `<mark>${escapeHTML(langInfo.nameEn)}</mark>`)
+        .replaceAll("{LANGUAGE_DIRECTION_LABEL}", `<mark>${escapeHTML(langInfo.directionLabel)}</mark>`)
+        .replaceAll("{LANGUAGE_DIRECTION_FLOW}", `<mark>${escapeHTML(langInfo.directionFlow)}</mark>`);
+
+      setDirBadge(langInfo.dir, isEn() ? langInfo.badgeEn : langInfo.badgeHe);
+    };
+
+    setDirBadge(null, "");
     
     if (activePromptId === "gpt_step_image") {
       const topicVal = userVariables["gpt_step_image"]["TOPIC"] || "";
@@ -1196,6 +1550,8 @@ document.addEventListener("DOMContentLoaded", () => {
       htmlPreviewText = htmlPreviewText.replaceAll("{TOPIC}", `<mark>${escapeHTML(topicVal)}</mark>`);
       htmlPreviewText = htmlPreviewText.replaceAll("{STEPS_COUNT}", `<mark>${countVal}</mark>`);
       htmlPreviewText = htmlPreviewText.replaceAll("{STEPS_LIST}", stepsListHtml);
+
+      applyOutputLangReplacements("gpt_step_image");
     } else if (activePromptId === "unique_images") {
       const topicVal = userVariables["unique_images"]["TOPIC"] || "";
       const modeVal = userVariables["unique_images"]["MODE"] || "image_based";
@@ -1366,9 +1722,13 @@ document.addEventListener("DOMContentLoaded", () => {
           case "3d_letters":
             scenarioText = `${pronounCap} is sitting elegantly and confidently on large, uniform 3D letters spelling "${nameText}"—each letter features an identical, high-tech luxury design: a core of polished 18K gold encased in sleek, seamless transparent crystalline glass. The subject looks directly at the camera with a bold, visionary, and approachable expression. The background is a bright, minimalist "Zen-Tech" studio with a soft-focus light blue and white gradient, featuring a cascading green plant in the top left corner for a touch of organic freshness. The floor is a white polished surface with soft, realistic reflections of the gold letters.`;
             break;
-          case "marble_table":
-            scenarioText = `${pronounCap} is seated with grace and confidence behind a pristine, white Carrara marble display table. The background is transformed into a breathtaking, sun-drenched natural vista, featuring a blooming almond orchard and rolling green hills under a clear, soft-blue sky. Ethereal daylight filters through the white and pink blossoms, creating a dreamy, high-end outdoor atmosphere. On the table, ${displayItems || "an exquisite arrangement of premium Tu BiShvat fruits"}. Centered on the marble table, the Hebrew text "${engravedText}" is elegantly engraved in polished, 3D 18K gold calligraphy.`;
+          case "marble_table": {
+            const engravedDir = I18N ? I18N.detectTextDir(engravedText) : "rtl";
+            const engravedDirLabel = engravedDir === "rtl" ? "Right-to-Left (RTL)" : "Left-to-Right (LTR)";
+            setDirBadge(engravedDir, engravedDir === "rtl" ? "RTL" : "LTR");
+            scenarioText = `${pronounCap} is seated with grace and confidence behind a pristine, white Carrara marble display table. The background is transformed into a breathtaking, sun-drenched natural vista, featuring a blooming almond orchard and rolling green hills under a clear, soft-blue sky. Ethereal daylight filters through the white and pink blossoms, creating a dreamy, high-end outdoor atmosphere. On the table, ${displayItems || "an exquisite arrangement of premium Tu BiShvat fruits"}. Centered on the marble table, the text "${engravedText}" (formatted ${engravedDirLabel}) is elegantly engraved in polished, 3D 18K gold calligraphy.`;
             break;
+          }
           case "open_executive_office":
             scenarioText = `${pronounCap} is sitting elegantly in a premium executive chair, positioned in the center of a spacious, airy room with no desk visible in front of ${pronounObj}, creating a sense of openness and accessibility. ${pronounPoss.charAt(0).toUpperCase() + pronounPoss.slice(1)} expression features a warm, genuine, and professional smile, radiating confidence and approachability. The setting is a contemporary, sun-drenched modern office flooded with natural, bright daylight. In the background, a minimalist white floor-to-ceiling bookshelf and a lush, vibrant green indoor plant are visible, rendered with a soft-focus cinematic bokeh (slightly blurred) to create depth.`;
             break;
@@ -1441,6 +1801,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } else {
       prompt.variables.forEach(v => {
+        if (v.id === "OUTPUT_LANGUAGE") return;
         const value = userVariables[activePromptId][v.id] || "";
         const escapedValue = escapeHTML(value);
         
@@ -1450,6 +1811,10 @@ document.addEventListener("DOMContentLoaded", () => {
         // Highlighted HTML preview replacement
         htmlPreviewText = htmlPreviewText.replaceAll(`{${v.id}}`, `<mark>${escapedValue}</mark>`);
       });
+
+      if (PROMPTS_WITH_OUTPUT_LANG.has(activePromptId)) {
+        applyOutputLangReplacements(activePromptId);
+      }
 
       // Infographic: prepend optional /mindmapimage slash command
       if (activePromptId === "infographic" && userVariables["infographic"]["ADD_MINDMAP"]) {
@@ -1502,21 +1867,25 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 3000);
   }
 
-  // Drawer Controls
-  btnOpenDrawer.addEventListener("click", () => {
+  // Render Drawer Content (localized for active site language)
+  function renderDrawerContent() {
     if (!activePromptId) return;
     const prompt = PROMPTS_DATA.find(p => p.id === activePromptId);
     if (!prompt || !prompt.background) return;
 
-    drawerTitle.innerText = prompt.background.title;
-    drawerSubtitle.innerText = prompt.background.subtitle;
+    const bg = (isEn() && I18N && I18N.PROMPTS_EN[prompt.id] && I18N.PROMPTS_EN[prompt.id].background)
+      ? I18N.PROMPTS_EN[prompt.id].background
+      : prompt.background;
+
+    drawerTitle.innerText = bg.title;
+    drawerSubtitle.innerText = bg.subtitle;
     
     // Compile background contents into single HTML blocks
     let bodyHTML = `
-      <p><strong>מבוא:</strong> ${prompt.background.introduction.replace(/\n/g, "<br>")}</p>
+      <p><strong>${t("drawerIntroLabel")}</strong> ${bg.introduction.replace(/\n/g, "<br>")}</p>
     `;
     
-    prompt.background.sections.forEach(section => {
+    bg.sections.forEach(section => {
       bodyHTML += `
         <div class="drawer-section" style="margin-top: 1.5rem; border-top: 1px solid var(--panel-border); padding-top: 1.5rem;">
           <h4 style="color: var(--primary-teal); font-size: 1.1rem; margin-bottom: 0.75rem;">${section.heading}</h4>
@@ -1525,9 +1894,13 @@ document.addEventListener("DOMContentLoaded", () => {
       `;
     });
 
-
-
     drawerBody.innerHTML = bodyHTML;
+  }
+
+  // Drawer Controls
+  btnOpenDrawer.addEventListener("click", () => {
+    if (!activePromptId) return;
+    renderDrawerContent();
     
     // Open drawer transitions
     drawer.classList.add("open");
@@ -1578,6 +1951,27 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Site Language Switcher Handler
+  if (siteLangSwitcher && I18N) {
+    siteLangSwitcher.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const nextLang = btn.dataset.lang;
+        if (nextLang === I18N.getSiteLang()) return;
+        I18N.setSiteLang(nextLang);
+        applySiteLanguageUI();
+        syncDefaultsForSiteLanguage();
+        renderPromptCards(searchInput ? searchInput.value : "");
+        if (activePromptId) {
+          selectPrompt(activePromptId, { preserveScroll: true });
+          if (drawer.classList.contains("open")) {
+            renderDrawerContent();
+          }
+        }
+      });
+    });
+  }
+
   // Launch initial render
+  applySiteLanguageUI();
   renderPromptCards();
 });
