@@ -2513,25 +2513,28 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Drawer Controls
-  btnOpenDrawer.addEventListener("click", () => {
-    if (!activePromptId) return;
-    renderDrawerContent();
-    
-    // Open drawer transitions
-    drawer.classList.add("open");
-    drawerBackdrop.classList.add("open");
-    document.body.style.overflow = "hidden"; // Prevent background scroll
-  });
+  if (btnOpenDrawer && drawer && drawerBackdrop) {
+    btnOpenDrawer.addEventListener("click", () => {
+      if (!activePromptId) return;
+      renderDrawerContent();
+      
+      // Open drawer transitions
+      drawer.classList.add("open");
+      drawerBackdrop.classList.add("open");
+      document.body.style.overflow = "hidden"; // Prevent background scroll
+    });
+  }
 
   // Close Drawer
   function closeDrawer() {
+    if (!drawer || !drawerBackdrop) return;
     drawer.classList.remove("open");
     drawerBackdrop.classList.remove("open");
     document.body.style.overflow = "";
   }
 
-  btnCloseDrawer.addEventListener("click", closeDrawer);
-  drawerBackdrop.addEventListener("click", closeDrawer);
+  if (btnCloseDrawer) btnCloseDrawer.addEventListener("click", closeDrawer);
+  if (drawerBackdrop) drawerBackdrop.addEventListener("click", closeDrawer);
 
   // Search Filter Handler (safely checked if exists)
   if (searchInput) {
@@ -2578,7 +2581,7 @@ document.addEventListener("DOMContentLoaded", () => {
         renderPromptCards(searchInput ? searchInput.value : "");
         if (activePromptId) {
           selectPrompt(activePromptId, { preserveScroll: true });
-          if (drawer.classList.contains("open")) {
+          if (drawer && drawer.classList.contains("open")) {
             renderDrawerContent();
           }
         }
