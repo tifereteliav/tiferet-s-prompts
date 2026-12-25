@@ -648,94 +648,128 @@ Solid black vector silhouette logo mark of {VISUAL_ELEMENTS} for "{BRAND_NAME}",
   },
   {
     id: "presentation",
-    title: "מחולל פרומפטים למצגות WOW – הדרכה, שיווק ופרזנטציות",
-    subtitle: "Universal High-Impact Presentation Design Prompt",
+    title: "מחולל פרומפטים למצגות מתוך מקור",
+    subtitle: "Source-Faithful Presentation Prompt",
     icon: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0V18m0 0V21m0-3h7.5m0 0V21m-7.5-6h7.5M5.25 5.25h13.5v7.5H5.25v-7.5z" /></svg>`,
     category: "מצגות, הדרכה ותקשורת חזותית",
-    description: "יצירת מצגות מטורפות שתופסות את העין ומשדרגות פי 1000 כל הדרכה, הרצאה, מצגת שיווקית או קלינית. כולל שליטה ברמת הפירוט, קהל היעד והסגנון העיצובי.",
+    description: "פרומפט למצגת מקצועית שנאמנה למקור שהעלית: לימוד נוהל, נושא קליני, הצגת פרויקט, תוכנית עבודה, הדרכת מטופלים או שיווק שירות.",
     variables: [
       {
-        id: "SLIDE_COUNT",
-        label: "מספר השקפים במצגת",
-        placeholder: "הזן מספר שקפים רצוי (למשל: 10, 12, 15)...",
-        default: "10"
+        id: "SOURCE_NAME",
+        label: "שם המקור שהועלה",
+        placeholder: "למשל: נוהל מחלקתי למניעת נפילות",
+        default: ""
       },
       {
         id: "PRESENTATION_TOPIC",
-        label: "נושא המצגת / ההדרכה (כללי, שיווקי, לימודי או רפואי)",
-        placeholder: "הזן את נושא המצגת, ההדרכה, המוצר או ההרצאה...",
-        default: "הדרכה מעשית ליישום כלי בינה מלאכותית להגברת הפריון והחדשנות בעבודה היומיומית"
+        label: "נושא המצגת (מה בדיוק מתוך המקור)",
+        placeholder: "למשל: אמצעי זהירות שגרתיים, ששת המרכיבים",
+        default: ""
+      },
+      {
+        id: "PRESENTATION_CONTEXT",
+        label: "הקשר המצגת",
+        placeholder: "בחר...",
+        default: ""
       },
       {
         id: "TARGET_AUDIENCE",
-        label: "קהל יעד (Target Audience)",
-        placeholder: "בחר או הזן את קהל היעד...",
-        default: "General Public & Broad Community: Accessible, highly engaging language, relatable analogies, clear visual hierarchy, and empowering call-to-action."
+        label: "קהל היעד",
+        placeholder: "בחר...",
+        default: ""
+      },
+      {
+        id: "AUDIENCE_GOAL",
+        label: "מה הקהל צריך לדעת או לעשות אחרי המצגת",
+        placeholder: "למשל: לבצע היגיינת ידיים בכל ההתוויות",
+        default: ""
+      },
+      {
+        id: "SLIDE_COUNT",
+        label: "מספר שקפים",
+        placeholder: "למשל: 8",
+        default: ""
       },
       {
         id: "DEPTH_LEVEL",
-        label: "רמת הפירוט במצגת (Depth Level & Density)",
-        placeholder: "בחר רמת פירוט...",
-        default: "High-Level Executive Highlights: Concise, punchy, low-text presentation format designed for live presentation. Limit text to max 15-20 words per card/slide component. Feature giant key metrics (e.g. 85%, 3.5X, $10M+), bold single-sentence takeaways, and powerful visual anchors that the speaker can elaborate on orally."
+        label: "רמת הפירוט",
+        placeholder: "בחר...",
+        default: ""
       },
       {
-        id: "DESIGN_STYLE",
-        label: "סגנון עיצובי ואסתטיקה (Visual Style & Aesthetics)",
-        placeholder: "בחר סגנון עיצובי...",
-        default: "High-Impact Cinematic WOW & 3D Visual Drama: STRICTLY NO PLAIN WHITE SLIDES! Master dark atmospheric backdrops (Dark Obsidian #090d16 / Deep Charcoal) with luminous gradient meshes and subtle depth texturing. Feature photorealistic 3D floating visual elements (isometric icons, floating glass spheres, glowing symbols) embedded into slide backgrounds. Use glassmorphism bento containers, high-contrast visual focal points, bold headline typography (50pt+), and dynamic asymmetrical layouts designed to deliver a jaw-dropping, unforgettable 10x presentation experience."
+        id: "ILLUSTRATION_STYLE",
+        label: "סגנון האיורים והתמונות (עד שתי בחירות)",
+        placeholder: "",
+        default: ""
+      },
+      {
+        id: "PEOPLE_IN_IMAGES",
+        label: "אנשים בתמונות",
+        placeholder: "בחר...",
+        default: ""
+      },
+      {
+        id: "CARE_SETTING",
+        label: "סביבת הטיפול שתוצג בתמונות",
+        placeholder: "",
+        default: ""
       },
       {
         id: "COLOR_PALETTE",
-        label: "פלטת צבעים (Color Palette)",
-        placeholder: "בחר פלטת צבעים...",
-        default: "Vivid High-Contrast Neon: Deep obsidian backdrop (#090d16), vibrant neon cyan (#22d3ee), electric purple (#a855f7), and high-contrast glowing accents."
+        label: "פלטת צבעים",
+        placeholder: "בחר...",
+        default: ""
       },
       {
         id: "OUTPUT_LANGUAGE",
-        label: "שפת פלט והגדרות כיוון",
-        placeholder: "למשל: עברית עם יישור מימין לשמאל...",
-        default: "Hebrew (עברית בהירה, תקנית, סוחפת ומעוצבת מימין לשמאל כראוי)"
+        label: "שפת המצגת",
+        placeholder: "למשל: English / עברית, מימין לשמאל",
+        default: ""
       }
     ],
-    template: `You are a World-Class Principal Presentation Designer, Keynote Creative Director, and Master Information Architect. Your mission is to generate a jaw-dropping, 10x-impact, {SLIDE_COUNT}-slide master presentation blueprint for the topic provided below.
+    template: `Create a {SLIDE_COUNT}-slide presentation from the uploaded source: "{SOURCE_NAME}".
 
-[PRESENTATION TOPIC / CONTENT]: "{PRESENTATION_TOPIC}"
-[TARGET AUDIENCE CRITERIA]: "{TARGET_AUDIENCE}"
-[DEPTH LEVEL & TEXT DENSITY]: "{DEPTH_LEVEL}"
-[VISUAL DESIGN STYLE]: "{DESIGN_STYLE}"
-[COLOR PALETTE SPECIFICATION]: "{COLOR_PALETTE}"
-[OUTPUT LANGUAGE & DIRECTION]: "{OUTPUT_LANGUAGE}"
-[TEXT & LAYOUT DIRECTION]: "{LANGUAGE_DIRECTION_LABEL}"
+Topic: {PRESENTATION_TOPIC}
+Context: {PRESENTATION_CONTEXT}
+Audience: {TARGET_AUDIENCE}
+After this presentation the audience should be able to: {AUDIENCE_GOAL}
+Depth: {DEPTH_LEVEL}
 
-================================================================================
-CRITICAL DESIGN EXECUTION DIRECTIVES (NEVER GENERATE BORING SLIDES)
-================================================================================
-1. STRICT VISUAL STYLE EXECUTION: Adhere 100% to "{DESIGN_STYLE}". Absolutely NO plain, default white bullet-list slides unless explicitly requested. Every single slide MUST feature dark atmospheric or custom textured backdrops, glassmorphism bento containers, photorealistic 3D/photographic floating anchors, or editorial spatial depth.
-2. COLOR PALETTE IMPLEMENTATION: Strictly enforce "{COLOR_PALETTE}". Apply dominant colors for structural surfaces, secondary colors for grid containers, and the accent color ONLY for vital metrics, focal headlines, and call-to-actions (minimum WCAG AAA contrast).
-3. DEPTH LEVEL ENFORCEMENT: Execute "{DEPTH_LEVEL}" across all slides. If High-Level, prioritize massive visual numbers, punchy headers, and zero fluff. If Deep-Dive, provide rich, structured, comprehensive explanatory copy in organized cards.
-4. ZERO BORING BULLET POINTS: NEVER output raw bullet lists. Transform all lists into structured Bento Grid cards, visual timeline nodes, split-screen comparison blocks, or numbered process cards.
-5. SLIDE-BY-SLIDE BLUEPRINT FORMATTING: For every single slide (1 to {SLIDE_COUNT}), provide:
-   - [SLIDE NUMBER & TYPE]: (e.g. Slide 1 - Hero Cinematic Title / Slide 3 - 3-Card Bento Grid)
-   - [HEADLINE]: Bold, insight-driven action title (44-64pt)
-   - [CONTENT STRUCTURE & COPY]: Formatted layout blocks with exact text, metrics, or cards.
-   - [VISUAL ASSET PROMPT]: A detailed Midjourney/DALL-E prompt for the accompanying 3D floating object, hero graphic, or diagram.
+SOURCE FIDELITY RULES (these override every other instruction):
+1. Use only information that appears in the uploaded source. Do not add facts, numbers, statistics, examples or recommendations from general knowledge.
+2. Never invent a number. If the source gives no figure, do not show one. No decorative percentages such as "100%" or "99.9%".
+3. Keep the strength of each statement exactly as in the source. Do not turn "consider", "when possible" or "should" into "must", "always" or "never". Keep every condition and exception.
+4. Do not add absolute words the source does not use, such as "only", "solely", "zero", "strictly", "mandatory", "immediately".
+5. Use the source's own terms and section names. Name every method, product and item explicitly. Do not replace them with slogans.
+6. Stay within the topic above. Do not add slides on other sections of the source.
+7. If a practical point for this audience appears in the source, keep it. Prefer complete and accurate over short and striking.
+8. No quotation marks around text that is not a word-for-word quote from the source.
+9. End with a "Source" slide: the source name, its publisher and its date, as written in the source.
 
-================================================================================
-MASTER {SLIDE_COUNT}-SLIDE NARRATIVE ARCHITECTURE
-================================================================================
-Generate the complete presentation specifying every slide from 1 to {SLIDE_COUNT}:
-1. Hero Cover Slide: High-impact category-defining title with a dramatic 3D visual anchor prompt.
-2. The Core Problem / Context: Framing the challenge and setting the stakes for the target audience.
-3. The Gap / Why Current Approaches Fail: Contrasting old vs new.
-4. Core Solution / Value Proposition: Revealing the central concept or framework.
-5. Mechanism / Step-by-Step Walkthrough: Visual process flow (3-5 structured steps).
-6. Evidence & Key Results / Metrics: Highlighting data, proof points, or key takeaways in accent colors.
-7. Real-World Application / Case Example: Demonstrating practical execution in action.
-8. Implementation Framework / Roadmap: Milestones and actionable next steps.
-9. Frequently Asked Questions / Key Considerations: Addressing obstacles proactively.
-10. High-Impact Call to Action & Conclusion: Clear summary and final inspiring closing statement.
+STRUCTURE: {CONTEXT_STRUCTURE}
 
-Generate the entire presentation in {OUTPUT_LANGUAGE}, using flawless grammar, professional tone, and optimal {LANGUAGE_DIRECTION_LABEL} slide layout formatting. Output the full text with zero placeholders.`,
+LAYOUT: {DESIGN_STYLE}
+COLORS: {COLOR_PALETTE}
+IMAGES: {ILLUSTRATION_STYLE}
+PEOPLE: {PEOPLE_IN_IMAGES}
+SETTING SHOWN IN IMAGES: {CARE_SETTING}
+
+IMAGE RULES:
+- The care setting affects images only. Do not change, add or adapt the content to this setting unless the source itself does.
+- Every image and icon must match the text next to it. Show only equipment and situations that belong to this setting.
+- If people are shown performing a clinical action, the action must match the source exactly. If the correct technique cannot be shown with certainty, show the equipment or the setting without the action.
+- No text, labels or numbers inside images. No charts or dashboards with made-up data. No real, identifiable people.
+
+DESIGN QUALITY (applies to every presentation, for every audience):
+- One clear focal point per slide and a strong visual hierarchy.
+- Consistent layout, type and colors from the first slide to the last.
+- Text readable from the back of a room: large type, high contrast.
+- Generous spacing. No crowded slides.
+- Headlines state the content of the slide, not a slogan.
+- Polished and professional enough to present to this audience as is.
+- Design quality never changes the content. Do not shorten, dramatize or reword the source to make a slide look better.
+
+Language: {OUTPUT_LANGUAGE}. Layout direction: {LANGUAGE_DIRECTION_LABEL}.`,
     background: {
       title: "מדריך לארכיטקטורת מצגות רפואיות",
       subtitle: "המדריך המלא לשילוב אופטימיזציה קוגניטיבית ואסתטיקה שיווקית עילית",
@@ -858,49 +892,49 @@ Generate the entire presentation in {OUTPUT_LANGUAGE}, using flawless grammar, p
           heading: "חלק ד: קוד הפרומפט המערכתי המוביל (The Master System Prompt)",
           content: `<p>הפרומפט המערכתי המוביל (The Master System Prompt) המפורט לאנגלית – השפה בה מנועי ה-AI העיצוביים מעבדים הוראות פריסה ומשתנים מורכבים ברמת הדיוק הגבוהה ביותר:</p>
           <div class="table-container" style="margin: 1.5rem 0;">
-            <pre style="padding: 1.5rem; font-family: monospace; font-size: 0.85rem; color: #d1d5db; white-space: pre-wrap; direction: ltr; text-align: left; background: rgba(8, 11, 19, 0.6); line-height: 1.6;">You are a Senior Medical Communications Information Designer and an Elite HealthTech Brand Strategist. Your task is to generate a comprehensive, visually breathtaking, and scientifically rigorous {SLIDE_COUNT}-slide presentation based on the clinical topic provided below. The output must seamlessly synthesize the educational discipline of Cognitive Load Theory (CLT) with the modern, high-end visual aesthetic of a top-tier premium product launch.
+            <pre style="padding: 1.5rem; font-family: monospace; font-size: 0.85rem; color: #d1d5db; white-space: pre-wrap; direction: ltr; text-align: left; background: rgba(8, 11, 19, 0.6); line-height: 1.6;">Create a {SLIDE_COUNT}-slide presentation from the uploaded source: "{SOURCE_NAME}".
 
-[CLINICAL TOPIC INPUT]: "שילוב מערכות בינה מלאכותית בניטור חולים מרחוק למניעת אי-ספיקת לב חריפה"
-[TARGET AUDIENCE]: "צוותים קליניים (קרדיולוגים, רופאי משפחה, אחיות מוסמכות) ומטופלים מועמדים לתוכנית הניטור הביתית"
-[OUTPUT LANGUAGE]: "Hebrew (עברית בהירה, תקנית, מדויקת מבחינה רפואית ומנוסחת באמפתיה רבה)"
+Topic: {PRESENTATION_TOPIC}
+Context: {PRESENTATION_CONTEXT}
+Audience: {TARGET_AUDIENCE}
+After this presentation the audience should be able to: {AUDIENCE_GOAL}
+Depth: {DEPTH_LEVEL}
 
-PART 1: COMPREHENSIVE DESIGN TOKENS & SYSTEM
-LAYOUT & FRAMEWORK: Utilize a modular, asymmetrical "Bento Grid" layout. Group related concepts into distinct rounded cards/containers (border-radius: 12px, subtle background surface colors, and soft depth shadows). Use generous negative space (white space) to separate blocks. Avoid rigid, traditional, text-heavy bulleted templates.
+SOURCE FIDELITY RULES (these override every other instruction):
+1. Use only information that appears in the uploaded source. Do not add facts, numbers, statistics, examples or recommendations from general knowledge.
+2. Never invent a number. If the source gives no figure, do not show one. No decorative percentages such as "100%" or "99.9%".
+3. Keep the strength of each statement exactly as in the source. Do not turn "consider", "when possible" or "should" into "must", "always" or "never". Keep every condition and exception.
+4. Do not add absolute words the source does not use, such as "only", "solely", "zero", "strictly", "mandatory", "immediately".
+5. Use the source's own terms and section names. Name every method, product and item explicitly. Do not replace them with slogans.
+6. Stay within the topic above. Do not add slides on other sections of the source.
+7. If a practical point for this audience appears in the source, keep it. Prefer complete and accurate over short and striking.
+8. No quotation marks around text that is not a word-for-word quote from the source.
+9. End with a "Source" slide: the source name, its publisher and its date, as written in the source.
 
-COLOR THEORY: Implement a restorative, human-centric palette.
-Primary Background: Warm Neutrals (Wax Paper / soft linen white) to prevent eye strain.
-Text & Core Structural Graphics: Deep Slate/Charcoal Gray (avoid pure black for a softer, more premium look).
-Core Accent Tone: Transformative Teal (Hex #008080). Use this color strictly as a tactical tool to highlight key data points, critical clinical metrics, or pivotal milestones. Never use cold, generic corporate blue as the default.
+STRUCTURE: {CONTEXT_STRUCTURE}
 
-TYPOGRAPHY & HIERARCHY: Limit to exactly two font families.
-Active Slide Headers: Large, bold, geometric typefaces (44-64pt). Headers must state the primary scientific insight or core takeaway, not just generic topic names.
-Readable Body Text: High-legibility sans-serif fonts (24-32pt) with a line spacing of 1.5.
+LAYOUT: {DESIGN_STYLE}
+COLORS: {COLOR_PALETTE}
+IMAGES: {ILLUSTRATION_STYLE}
+PEOPLE: {PEOPLE_IN_IMAGES}
+SETTING SHOWN IN IMAGES: {CARE_SETTING}
 
-ACCESSIBILITY Standards: Maintain a strict 7:1 color contrast ratio across all text elements and backgrounds to guarantee absolute legibility under dim hospital lighting or on mobile screens.
+IMAGE RULES:
+- The care setting affects images only. Do not change, add or adapt the content to this setting unless the source itself does.
+- Every image and icon must match the text next to it. Show only equipment and situations that belong to this setting.
+- If people are shown performing a clinical action, the action must match the source exactly. If the correct technique cannot be shown with certainty, show the equipment or the setting without the action.
+- No text, labels or numbers inside images. No charts or dashboards with made-up data. No real, identifiable people.
 
-PART 2: COGNITIVE OVERLOAD PREVENTION CRITERIA (CLT RULES)
-ONE INSIGHT PER SLIDE: Structure every single slide around one clear clinical question or core message. If a data visualization contains multiple complex insights, partition them across separate slides.
+DESIGN QUALITY (applies to every presentation, for every audience):
+- One clear focal point per slide and a strong visual hierarchy.
+- Consistent layout, type and colors from the first slide to the last.
+- Text readable from the back of a room: large type, high contrast.
+- Generous spacing. No crowded slides.
+- Headlines state the content of the slide, not a slogan.
+- Polished and professional enough to present to this audience as is.
+- Design quality never changes the content. Do not shorten, dramatize or reword the source to make a slide look better.
 
-INTEGRATED ANNOTATIONS (AVOID SPLIT ATTENTION): Ensure all chart labels, annotations, and key callouts are embedded directly onto the visual elements using minimal pointers or arrows. Do not use distant legends that force the viewer to look back and forth to decode the colors.
-
-MODALITY & REDUNDANCY ELIMINATION: Replace heavy paragraphs with streamlined, high-contrast vector illustrations, clinical flowcharts, or simple timelines. If a diagram is self-explanatory, minimize accompanying explanatory text to prevent cognitive redundancy.
-
-HUMANIZING CONTEXT & EMPATHY: For patient-facing materials, use clean line drawings showcasing recognizable human features (always display eyes, nose, and mouth on human figures) to build immediate psychological trust. Simplify jargon into plain language without diluting credibility.
-
-PART 3: THE HIGH-END MEDICAL NARRATIVE FRAMEWORK (10-SLIDE FLOW)
-Construct the presentation precisely according to this professional biomedical structure:
-1. Cover Slide: Elegant category-defining title capturing the clinical urgency.
-2. Clinical Problem: The severe patient burden and clinical urgency of acute heart failure.
-3. The Gap: Why existing monitoring solutions fall short (unnecessary clinical friction, delayed alerts).
-4. Our Solution: Introducing the AI platform's clinical value proposition.
-5. Mechanism of Action (MOA): Simple, modular, step-by-step visual of how the AI algorithm analyzes biometric data.
-6. Clinical Evidence & Proof: Visualizing key clinical validation metrics (with the most vital statistic highlighted in Transformative Teal).
-7. Patient Journey & Timeline: A clean, empathetic timeline illustrating the seamless at-home monitoring experience.
-8. Healthcare Integration: Showing how data flows into clinical triage workflows without adding administrative burden.
-9. Regulatory Realism & Safety: Outlining FDA clearances, medical-grade security, and data protection.
-10. Actionable Next Steps: Clear enrollment paths for clinics and onboarding resources for patients.
-
-Verify all Hebrew translations for absolute grammatical correctness, ensuring a professional, respectful, yet warm and accessible tone. Do not generate placeholder texts.</pre>
+Language: {OUTPUT_LANGUAGE}. Layout direction: {LANGUAGE_DIRECTION_LABEL}.</pre>
           </div>`
         },
         {

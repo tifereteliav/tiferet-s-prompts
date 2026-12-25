@@ -287,7 +287,20 @@
       mindmapLabelPre: "הוספת הפקודה",
       mindmapLabelPost: "לפרומפט",
       mindmapYes: "🧠 כן, הוסף",
-      mindmapNo: "ללא הפקודה"
+      mindmapNo: "ללא הפקודה",
+      // Presentation (source-faithful)
+      presChoose: "בחר...",
+      presDesignMatched: "סגנון העיצוב הותאם לקהל היעד",
+      presDesignChange: "שינוי",
+      presDesignClose: "סגירה",
+      presDesignLabel: "סגנון עיצוב",
+      presContextStructureLabel: "מבנה המצגת",
+      presContextStructurePlaceholder: "הזן את מבנה השקפים הרצוי...",
+      presMaxStylesError: "אפשר לבחור עד שני סגנונות",
+      presMaxSettingsError: "אפשר לבחור עד שתי סביבות",
+      presCustomPlaceholder: "הקלד ערך מותאם אישית...",
+      presFillAllFields: "יש למלא את כל השדות",
+      presLayoutDirLabel: "כיוון פריסה"
     },
     en: {
       pageTitle: "Tiferet's Prompts | AI Prompt Hub for Headshots, Branding & Presentations",
@@ -398,7 +411,20 @@
       mindmapLabelPre: "Prepend",
       mindmapLabelPost: "command to prompt",
       mindmapYes: "🧠 Yes, add",
-      mindmapNo: "Without command"
+      mindmapNo: "Without command",
+      // Presentation (source-faithful)
+      presChoose: "Choose...",
+      presDesignMatched: "Design style matched to target audience",
+      presDesignChange: "Change",
+      presDesignClose: "Close",
+      presDesignLabel: "Design style",
+      presContextStructureLabel: "Presentation structure",
+      presContextStructurePlaceholder: "Enter the desired slide structure...",
+      presMaxStylesError: "You can choose up to two styles",
+      presMaxSettingsError: "You can choose up to two settings",
+      presCustomPlaceholder: "Enter custom value...",
+      presFillAllFields: "Please fill in all fields",
+      presLayoutDirLabel: "Layout direction"
     }
   };
 
@@ -553,40 +579,72 @@
       }
     },
     presentation: {
-      title: "WOW Presentation Prompt Generator",
+      title: "Source-Faithful Presentation Prompt",
       category: "Presentations, Training & Visual Comms",
-      description: "Create high-impact slide blueprints for trainings, lectures, marketing pitches, and clinical decks — with full control over depth, audience, visual style, and language direction.",
+      description: "Prompt for a professional presentation faithful to your uploaded source: teaching a procedure, clinical topic, project presentation, work plan, patient education, or service promotion.",
       variables: {
-        SLIDE_COUNT: {
-          label: "Number of Slides",
-          placeholder: "Enter desired slide count (e.g., 10, 12, 15)..."
+        SOURCE_NAME: {
+          label: "Uploaded source name",
+          placeholder: "e.g., Department fall prevention procedure"
         },
         PRESENTATION_TOPIC: {
-          label: "Presentation / Training Topic",
-          placeholder: "Enter the presentation, workshop, product, or lecture topic..."
+          label: "Presentation topic (what exactly from the source)",
+          placeholder: "e.g., Standard Precautions, the six elements"
+        },
+        PRESENTATION_CONTEXT: {
+          label: "Presentation context",
+          placeholder: "Choose..."
         },
         TARGET_AUDIENCE: {
-          label: "Target Audience",
-          placeholder: "Choose or enter the target audience..."
+          label: "Target audience",
+          placeholder: "Choose..."
+        },
+        AUDIENCE_GOAL: {
+          label: "What the audience should know or do after the presentation",
+          placeholder: "e.g., perform hand hygiene at all indications"
+        },
+        SLIDE_COUNT: {
+          label: "Number of slides",
+          placeholder: "e.g., 8"
         },
         DEPTH_LEVEL: {
-          label: "Depth Level & Text Density",
-          placeholder: "Choose depth level..."
+          label: "Depth level",
+          placeholder: "Choose..."
         },
-        DESIGN_STYLE: {
-          label: "Visual Design Style & Aesthetics",
-          placeholder: "Choose visual design style..."
+        ILLUSTRATION_STYLE: {
+          label: "Illustration and image style (up to two choices)",
+          placeholder: ""
+        },
+        PEOPLE_IN_IMAGES: {
+          label: "People in images",
+          placeholder: "Choose..."
+        },
+        CARE_SETTING: {
+          label: "Care setting shown in images",
+          placeholder: ""
         },
         COLOR_PALETTE: {
-          label: "Color Palette",
-          placeholder: "Choose a color palette..."
+          label: "Color palette",
+          placeholder: "Choose..."
         },
         OUTPUT_LANGUAGE: {
-          label: "Output Language & Direction"
+          label: "Presentation language",
+          placeholder: "e.g., English / Hebrew, Right-to-Left"
         }
       },
       defaults: {
-        PRESENTATION_TOPIC: "Practical AI Workshop: Applying Generative AI Tools to Boost Daily Productivity and Innovation"
+        SOURCE_NAME: "",
+        PRESENTATION_TOPIC: "",
+        PRESENTATION_CONTEXT: "",
+        TARGET_AUDIENCE: "",
+        AUDIENCE_GOAL: "",
+        SLIDE_COUNT: "",
+        DEPTH_LEVEL: "",
+        ILLUSTRATION_STYLE: "",
+        PEOPLE_IN_IMAGES: "",
+        CARE_SETTING: "",
+        COLOR_PALETTE: "",
+        OUTPUT_LANGUAGE: ""
       },
       background: {
         title: "Guide to High-Impact & Medical Presentation Architecture",
@@ -959,6 +1017,75 @@
         { name: "🚨 Navy Blue & Clinical Alert Red", value: "Navy Blue & Clinical Alert Red: Authoritative dark navy background (#0f172a), crisp white structural grids, and high-visibility clinical red accents for urgent metrics." },
         { name: "🖤 Dark Charcoal Monochromatic & Platinum", value: "Dark Charcoal Monochromatic & Platinum: Deep charcoal gray backdrop (#121212), platinum white panels, subtle silver borders, and high-contrast slate text." },
         { name: "✍️ Custom (enter free text below)", value: "custom" }
+      ]
+    },
+    presentation: {
+      PRESENTATION_CONTEXT: [
+        { name: "Choose...", value: "" },
+        { name: "Teaching a procedure or guideline to staff", value: "Teaching a procedure or guideline to staff" },
+        { name: "Clinical education on a topic", value: "Clinical education on a topic" },
+        { name: "Presenting a project and its results", value: "Presenting a project and its results" },
+        { name: "Work plan or proposal for leadership", value: "Work plan or proposal for leadership" },
+        { name: "Patient and family education", value: "Patient and family education" },
+        { name: "Promoting a service or program", value: "Promoting a service or program" },
+        { name: "Custom", value: "custom" }
+      ],
+      TARGET_AUDIENCE: [
+        { name: "Choose...", value: "" },
+        { name: "Registered nurses on the unit", value: "Registered nurses on the unit. They know the basics. Focus on what to do at the bedside." },
+        { name: "Multidisciplinary clinical team", value: "Multidisciplinary clinical team. Use precise professional terms." },
+        { name: "Nursing students", value: "Nursing students. Explain each term the first time it appears, using the source's own definitions." },
+        { name: "Patients and family members", value: "Patients and family members. Plain everyday language, short sentences, no jargon." },
+        { name: "Managers and decision makers", value: "Managers and decision makers. Focus on what the source says about responsibilities, resources and outcomes." },
+        { name: "General public", value: "General public. Clear, inviting, everyday language." },
+        { name: "Custom", value: "custom" }
+      ],
+      DEPTH_LEVEL: [
+        { name: "Choose...", value: "" },
+        { name: "Concise, for live presentation", value: "Concise. Up to about 30 words per slide. The presenter explains the rest." },
+        { name: "Detailed, for self-paced reading", value: "Detailed. Each slide is self-explanatory for someone reading alone." },
+        { name: "Custom", value: "custom" }
+      ],
+      ILLUSTRATION_STYLE: [
+        { name: "Clean flat icons and simple diagrams", value: "clean flat icons and simple diagrams" },
+        { name: "3D rendered illustrations", value: "3D rendered illustrations" },
+        { name: "Photorealistic imagery", value: "photorealistic imagery with natural lighting" },
+        { name: "Simple warm line illustrations", value: "simple warm line illustrations" },
+        { name: "Custom", value: "custom" }
+      ],
+      PEOPLE_IN_IMAGES: [
+        { name: "Choose...", value: "" },
+        { name: "No people, equipment and environment only", value: "No people. Show equipment and environment only." },
+        { name: "Healthcare staff only", value: "Healthcare staff only, diverse team, professional." },
+        { name: "Healthcare staff and patients", value: "Healthcare staff and patients. No close-up patient faces." }
+      ],
+      CARE_SETTING: [
+        { name: "Adult inpatient hospital unit", value: "adult inpatient hospital unit" },
+        { name: "Intensive care unit", value: "intensive care unit" },
+        { name: "Emergency department", value: "emergency department" },
+        { name: "Community outpatient clinic", value: "community outpatient clinic" },
+        { name: "Home care visit", value: "home care visit" },
+        { name: "Long-term care facility", value: "long-term care facility" },
+        { name: "Nursing school classroom or simulation lab", value: "nursing school classroom or simulation lab" },
+        { name: "Custom", value: "custom" }
+      ],
+      COLOR_PALETTE: [
+        { name: "Choose...", value: "" },
+        { name: "Light background, deep navy and teal", value: "Light background (white or off-white), deep navy text, teal accents." },
+        { name: "🩺 Clinical Deep Blue & Medical Teal", value: "Clinical Deep Blue & Medical Teal: Deep navy backdrop (#0a192f), medical teal (#00cbcb), crisp slate secondary accents, and high-contrast text." },
+        { name: "✨ Luxury Gold & Midnight Navy", value: "Luxury Gold & Midnight Navy: Deep midnight navy backdrop (#080e1e), brushed metallic gold accents (#d4af37), champagne highlight text, and subtle warm glass surfaces." },
+        { name: "🌿 Sage Green & Warm Earth", value: "Sage Green & Warm Earth: Soft natural linen backdrop (#f7f5f0), sage green (#7a9a85), warm terracotta accents (#c87d55), and soothing organic hues." },
+        { name: "⚡ Deep Violet & Luminous Turquoise", value: "Deep Violet & Luminous Turquoise: Rich dark violet backdrop (#140c24), luminous turquoise (#00f2fe), soft lavender panels, and high-energy highlights." },
+        { name: "🚨 Navy Blue & Clinical Alert Red", value: "Navy Blue & Clinical Alert Red: Authoritative dark navy background (#0f172a), crisp white structural grids, and high-visibility clinical red accents for urgent metrics." },
+        { name: "🖤 Dark Charcoal Monochromatic & Platinum", value: "Dark Charcoal Monochromatic & Platinum: Deep charcoal gray backdrop (#121212), platinum white panels, subtle silver borders, and high-contrast slate text." },
+        { name: "Custom", value: "custom" }
+      ],
+      DESIGN_STYLE: [
+        { name: "Clean clinical layout", value: "Clean clinical layout, clear grid, sans-serif typography, generous white space." },
+        { name: "Clear teaching layout", value: "Clear teaching layout, one concept per slide, key terms highlighted, diagrams over text." },
+        { name: "Soft rounded layout (patients & families)", value: "Soft rounded layout, large readable type, friendly, plenty of space, one instruction per slide." },
+        { name: "Formal executive layout", value: "Formal executive layout, serif headlines, restrained, one message per slide." },
+        { name: "Bold editorial layout", value: "Bold editorial layout, strong headlines, confident and inviting." }
       ]
     }
   };

@@ -15,10 +15,155 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const PROMPTS_WITH_OUTPUT_LANG = new Set([
     "ai_logo_strategy",
-    "presentation",
     "infographic",
     "gpt_step_image"
   ]);
+
+  // Dedicated Hebrew presets and derived mappings for presentation ONLY
+  const PRESENTATION_PRESETS_HE = {
+    PRESENTATION_CONTEXT: [
+      { name: "בחר...", value: "" },
+      { name: "לימוד נוהל או הנחיה לצוות", value: "Teaching a procedure or guideline to staff" },
+      { name: "נושא קליני (הדרכה מקצועית)", value: "Clinical education on a topic" },
+      { name: "הצגת פרויקט או תוצאות", value: "Presenting a project and its results" },
+      { name: "תוכנית עבודה או הצעה להנהלה", value: "Work plan or proposal for leadership" },
+      { name: "הדרכת מטופלים ומשפחות", value: "Patient and family education" },
+      { name: "שיווק או קידום שירות", value: "Promoting a service or program" },
+      { name: "מותאם אישית", value: "custom" }
+    ],
+    TARGET_AUDIENCE: [
+      { name: "בחר...", value: "" },
+      { name: "צוות אחיות במחלקה", value: "Registered nurses on the unit. They know the basics. Focus on what to do at the bedside." },
+      { name: "צוות רב-מקצועי", value: "Multidisciplinary clinical team. Use precise professional terms." },
+      { name: "סטודנטים בבית ספר לסיעוד", value: "Nursing students. Explain each term the first time it appears, using the source's own definitions." },
+      { name: "מטופלים ובני משפחה", value: "Patients and family members. Plain everyday language, short sentences, no jargon." },
+      { name: "הנהלה ומקבלי החלטות", value: "Managers and decision makers. Focus on what the source says about responsibilities, resources and outcomes." },
+      { name: "קהל רחב", value: "General public. Clear, inviting, everyday language." },
+      { name: "מותאם אישית", value: "custom" }
+    ],
+    DEPTH_LEVEL: [
+      { name: "בחר...", value: "" },
+      { name: "תמציתי, להצגה פרונטלית", value: "Concise. Up to about 30 words per slide. The presenter explains the rest." },
+      { name: "מפורט, לקריאה עצמאית", value: "Detailed. Each slide is self-explanatory for someone reading alone." },
+      { name: "מותאם אישית", value: "custom" }
+    ],
+    ILLUSTRATION_STYLE: [
+      { name: "אייקונים ותרשימים נקיים", value: "clean flat icons and simple diagrams" },
+      { name: "איור תלת-ממדי", value: "3D rendered illustrations" },
+      { name: "צילום ריאליסטי", value: "photorealistic imagery with natural lighting" },
+      { name: "איור קווי פשוט וחם", value: "simple warm line illustrations" },
+      { name: "מותאם אישית", value: "custom" }
+    ],
+    PEOPLE_IN_IMAGES: [
+      { name: "בחר...", value: "" },
+      { name: "בלי אנשים, רק ציוד וסביבה", value: "No people. Show equipment and environment only." },
+      { name: "אנשי צוות בלבד", value: "Healthcare staff only, diverse team, professional." },
+      { name: "אנשי צוות ומטופלים", value: "Healthcare staff and patients. No close-up patient faces." }
+    ],
+    CARE_SETTING: [
+      { name: "בית חולים, מחלקת אשפוז", value: "adult inpatient hospital unit" },
+      { name: "טיפול נמרץ", value: "intensive care unit" },
+      { name: "חדר מיון", value: "emergency department" },
+      { name: "מרפאה בקהילה", value: "community outpatient clinic" },
+      { name: "טיפול בית", value: "home care visit" },
+      { name: "מוסד סיעודי", value: "long-term care facility" },
+      { name: "בית ספר לסיעוד", value: "nursing school classroom or simulation lab" },
+      { name: "מותאם אישית", value: "custom" }
+    ],
+    COLOR_PALETTE: [
+      { name: "בחר...", value: "" },
+      { name: "רקע בהיר, כחול עמוק וטורקיז", value: "Light background (white or off-white), deep navy text, teal accents." },
+      { name: "🩺 כחול עמוק וטורקיז רפואי (Clinical Deep Blue & Medical Teal)", value: "Clinical Deep Blue & Medical Teal: Deep navy backdrop (#0a192f), medical teal (#00cbcb), crisp slate secondary accents, and high-contrast text." },
+      { name: "✨ זהב יוקרתי וכחול לילה (Luxury Gold & Midnight Navy)", value: "Luxury Gold & Midnight Navy: Deep midnight navy backdrop (#080e1e), brushed metallic gold accents (#d4af37), champagne highlight text, and subtle warm glass surfaces." },
+      { name: "🌿 ירוק מרווה וגווני אדמה חמימים (Sage Green & Warm Earth)", value: "Sage Green & Warm Earth: Soft natural linen backdrop (#f7f5f0), sage green (#7a9a85), warm terracotta accents (#c87d55), and soothing organic hues." },
+      { name: "⚡ סגול עמוק וטורקיז זוהר (Deep Violet & Luminous Turquoise)", value: "Deep Violet & Luminous Turquoise: Rich dark violet backdrop (#140c24), luminous turquoise (#00f2fe), soft lavender panels, and high-energy highlights." },
+      { name: "🚨 כחול כהה ואדום קליני להדגשה (Navy Blue & Clinical Alert Red)", value: "Navy Blue & Clinical Alert Red: Authoritative dark navy background (#0f172a), crisp white structural grids, and high-visibility clinical red accents for urgent metrics." },
+      { name: "🖤 מונוכרומטי כהה ואפור פחם (Dark Charcoal Monochromatic & Platinum)", value: "Dark Charcoal Monochromatic & Platinum: Deep charcoal gray backdrop (#121212), platinum white panels, subtle silver borders, and high-contrast slate text." },
+      { name: "מותאם אישית", value: "custom" }
+    ],
+    DESIGN_STYLE: [
+      { name: "פריסה קלינית נקייה", value: "Clean clinical layout, clear grid, sans-serif typography, generous white space." },
+      { name: "פריסת הוראה ברורה", value: "Clear teaching layout, one concept per slide, key terms highlighted, diagrams over text." },
+      { name: "פריסה רכה ומעוגלת (מטופלים ומשפחות)", value: "Soft rounded layout, large readable type, friendly, plenty of space, one instruction per slide." },
+      { name: "פריסה ניהולית רשמית", value: "Formal executive layout, serif headlines, restrained, one message per slide." },
+      { name: "פריסה מערכתית מודגשת", value: "Bold editorial layout, strong headlines, confident and inviting." }
+    ]
+  };
+
+  const PRESENTATION_DESIGN_BY_AUDIENCE = {
+    "Registered nurses on the unit. They know the basics. Focus on what to do at the bedside.": "Clean clinical layout, clear grid, sans-serif typography, generous white space.",
+    "Multidisciplinary clinical team. Use precise professional terms.": "Clean clinical layout, clear grid, sans-serif typography, generous white space.",
+    "custom": "Clean clinical layout, clear grid, sans-serif typography, generous white space.",
+    "Nursing students. Explain each term the first time it appears, using the source's own definitions.": "Clear teaching layout, one concept per slide, key terms highlighted, diagrams over text.",
+    "Patients and family members. Plain everyday language, short sentences, no jargon.": "Soft rounded layout, large readable type, friendly, plenty of space, one instruction per slide.",
+    "Managers and decision makers. Focus on what the source says about responsibilities, resources and outcomes.": "Formal executive layout, serif headlines, restrained, one message per slide.",
+    "General public. Clear, inviting, everyday language.": "Bold editorial layout, strong headlines, confident and inviting."
+  };
+
+  const PRESENTATION_STRUCTURE_BY_CONTEXT = {
+    "Teaching a procedure or guideline to staff": "Title; why this procedure exists, as the source states it; one slide per step or section, in the source's order; exceptions and special cases; summary of key actions; Source.",
+    "Clinical education on a topic": "Title; overview as in the source; one slide per main concept, in the source's order; practical implications for this audience; summary; Source.",
+    "Presenting a project and its results": "Title; background and aim; methods; results exactly as reported; conclusions as stated; next steps only if the source gives them; Source.",
+    "Work plan or proposal for leadership": "Title; current situation as the source describes it; goals; proposed actions; resources and timeline only if they appear in the source; Source.",
+    "Patient and family education": "Title; what this is, in plain language; what to do, step by step; when to seek help; Source. Keep every safety instruction from the source.",
+    "Promoting a service or program": "Title; who this is for; what is offered, as the source describes it; benefits only as the source states them; how to join or get started; Source."
+  };
+
+  const PRESENTATION_REQUIRED_FIELDS = [
+    "SOURCE_NAME",
+    "PRESENTATION_TOPIC",
+    "PRESENTATION_CONTEXT",
+    "TARGET_AUDIENCE",
+    "AUDIENCE_GOAL",
+    "SLIDE_COUNT",
+    "DEPTH_LEVEL",
+    "ILLUSTRATION_STYLE",
+    "PEOPLE_IN_IMAGES",
+    "CARE_SETTING",
+    "COLOR_PALETTE",
+    "OUTPUT_LANGUAGE"
+  ];
+
+  function getPresentationResolvedValues() {
+    const vars = userVariables["presentation"] || {};
+    const contextSelect = vars["PRESENTATION_CONTEXT_SELECT"] || "";
+    const audienceSelect = vars["TARGET_AUDIENCE_SELECT"] || "";
+    const depthSelect = vars["DEPTH_LEVEL_SELECT"] || "";
+    const paletteSelect = vars["COLOR_PALETTE_SELECT"] || "";
+
+    const illustrationArr = (vars["ILLUSTRATION_STYLE_SELECTED"] || [])
+      .map(v => (v === "custom" ? (vars["ILLUSTRATION_STYLE_CUSTOM"] || "").trim() : v))
+      .filter(Boolean);
+
+    const settingArr = (vars["CARE_SETTING_SELECTED"] || [])
+      .map(v => (v === "custom" ? (vars["CARE_SETTING_CUSTOM"] || "").trim() : v))
+      .filter(Boolean);
+
+    const outputLang = (vars["OUTPUT_LANGUAGE"] || "").trim();
+    const langDir = outputLang ? (I18N ? I18N.detectTextDir(outputLang) : "ltr") : "";
+    const langDirLabel = langDir ? (langDir === "rtl" ? "Right-to-Left (RTL)" : "Left-to-Right (LTR)") : "";
+
+    return {
+      SOURCE_NAME: (vars["SOURCE_NAME"] || "").trim(),
+      PRESENTATION_TOPIC: (vars["PRESENTATION_TOPIC"] || "").trim(),
+      PRESENTATION_CONTEXT: contextSelect === "custom" ? (vars["PRESENTATION_CONTEXT_CUSTOM"] || "").trim() : contextSelect,
+      CONTEXT_STRUCTURE: contextSelect === "custom"
+        ? (vars["CONTEXT_STRUCTURE"] || "").trim()
+        : (PRESENTATION_STRUCTURE_BY_CONTEXT[contextSelect] || ""),
+      TARGET_AUDIENCE: audienceSelect === "custom" ? (vars["TARGET_AUDIENCE_CUSTOM"] || "").trim() : audienceSelect,
+      DESIGN_STYLE: (vars["DESIGN_STYLE"] || "").trim(),
+      AUDIENCE_GOAL: (vars["AUDIENCE_GOAL"] || "").trim(),
+      SLIDE_COUNT: (vars["SLIDE_COUNT"] || "").trim(),
+      DEPTH_LEVEL: depthSelect === "custom" ? (vars["DEPTH_LEVEL_CUSTOM"] || "").trim() : depthSelect,
+      ILLUSTRATION_STYLE: illustrationArr.join(" combined with "),
+      PEOPLE_IN_IMAGES: (vars["PEOPLE_IN_IMAGES"] || "").trim(),
+      CARE_SETTING: settingArr.join(" and "),
+      COLOR_PALETTE: paletteSelect === "custom" ? (vars["COLOR_PALETTE_CUSTOM"] || "").trim() : paletteSelect,
+      OUTPUT_LANGUAGE: outputLang,
+      LANGUAGE_DIRECTION_LABEL: langDirLabel,
+      _langDir: langDir
+    };
+  }
 
   // DOM Elements
   const promptsListContainer = document.getElementById("prompts-list");
@@ -151,6 +296,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function syncDefaultsForSiteLanguage() {
     const siteLang = I18N ? I18N.getSiteLang() : "he";
     PROMPTS_DATA.forEach(prompt => {
+      if (prompt.id === "presentation") return;
       const edited = userEditedFields[prompt.id] || new Set();
       if (PROMPTS_WITH_OUTPUT_LANG.has(prompt.id) && !userLanguageOverride[prompt.id]) {
         userVariables[prompt.id]["OUTPUT_LANGUAGE_CODE"] = siteLang;
@@ -433,6 +579,33 @@ document.addEventListener("DOMContentLoaded", () => {
     // Custom initialization for infographic (optional /mindmapimage command)
     if (prompt.id === "infographic") {
       userVariables[prompt.id]["ADD_MINDMAP"] = false;
+    }
+
+    // Custom initialization for presentation (all fields start empty)
+    if (prompt.id === "presentation") {
+      userVariables[prompt.id] = {
+        SOURCE_NAME: "",
+        PRESENTATION_TOPIC: "",
+        PRESENTATION_CONTEXT_SELECT: "",
+        PRESENTATION_CONTEXT_CUSTOM: "",
+        CONTEXT_STRUCTURE: "",
+        TARGET_AUDIENCE_SELECT: "",
+        TARGET_AUDIENCE_CUSTOM: "",
+        DESIGN_STYLE: "",
+        DESIGN_STYLE_OPEN: false,
+        AUDIENCE_GOAL: "",
+        SLIDE_COUNT: "",
+        DEPTH_LEVEL_SELECT: "",
+        DEPTH_LEVEL_CUSTOM: "",
+        ILLUSTRATION_STYLE_SELECTED: [],
+        ILLUSTRATION_STYLE_CUSTOM: "",
+        PEOPLE_IN_IMAGES: "",
+        CARE_SETTING_SELECTED: [],
+        CARE_SETTING_CUSTOM: "",
+        COLOR_PALETTE_SELECT: "",
+        COLOR_PALETTE_CUSTOM: "",
+        OUTPUT_LANGUAGE: ""
+      };
     }
   });
 
@@ -1215,6 +1388,372 @@ document.addEventListener("DOMContentLoaded", () => {
         });
       });
 
+    } else if (promptId === "presentation") {
+      const vars = userVariables[promptId];
+      const presets = (isEn() && I18N && I18N.PRESETS_EN && I18N.PRESETS_EN.presentation)
+        ? I18N.PRESETS_EN.presentation
+        : PRESENTATION_PRESETS_HE;
+
+      const getVarMetaById = (varId) => {
+        const vObj = prompt.variables.find(v => v.id === varId) || { id: varId, label: varId, placeholder: "" };
+        return getVariableMeta(promptId, vObj);
+      };
+
+      const createTextGroup = (varId, inputType = "text") => {
+        const meta = getVarMetaById(varId);
+        const group = document.createElement("div");
+        group.className = "var-input-group";
+
+        const label = document.createElement("label");
+        label.setAttribute("for", `input-${varId}`);
+        label.textContent = meta.label;
+
+        const input = document.createElement("input");
+        input.type = inputType;
+        if (inputType === "number") input.min = "1";
+        input.id = `input-${varId}`;
+        input.value = vars[varId] || "";
+        input.placeholder = meta.placeholder || "";
+
+        input.addEventListener("input", (e) => {
+          vars[varId] = e.target.value;
+          markFieldEdited(promptId, varId);
+          updateCodePreview();
+        });
+
+        group.appendChild(label);
+        group.appendChild(input);
+        return group;
+      };
+
+      const createSelectWithOptionalCustom = (varId, optionsList, selectKey, customKey, onChangeExtra) => {
+        const meta = getVarMetaById(varId);
+        const group = document.createElement("div");
+        group.className = "var-input-group";
+
+        const label = document.createElement("label");
+        label.setAttribute("for", `input-${varId}`);
+        label.textContent = meta.label;
+
+        const select = document.createElement("select");
+        select.id = `input-${varId}`;
+        select.className = "steps-count-select";
+
+        const currentSelect = vars[selectKey] || "";
+        optionsList.forEach(opt => {
+          const el = document.createElement("option");
+          el.value = opt.value;
+          el.textContent = opt.name;
+          if (opt.value === currentSelect) el.selected = true;
+          select.appendChild(el);
+        });
+
+        group.appendChild(label);
+        group.appendChild(select);
+
+        let customWrap = null;
+        let customInput = null;
+        if (customKey) {
+          customWrap = document.createElement("div");
+          customWrap.style.display = currentSelect === "custom" ? "block" : "none";
+          customWrap.style.marginTop = "0.5rem";
+
+          customInput = document.createElement("input");
+          customInput.type = "text";
+          customInput.id = `input-${varId}_CUSTOM`;
+          customInput.value = vars[customKey] || "";
+          customInput.placeholder = t("presCustomPlaceholder");
+
+          customInput.addEventListener("input", (e) => {
+            vars[customKey] = e.target.value;
+            markFieldEdited(promptId, varId);
+            updateCodePreview();
+          });
+
+          customWrap.appendChild(customInput);
+          group.appendChild(customWrap);
+        }
+
+        select.addEventListener("change", (e) => {
+          const val = e.target.value;
+          vars[selectKey] = val;
+          markFieldEdited(promptId, varId);
+          if (customWrap) {
+            customWrap.style.display = val === "custom" ? "block" : "none";
+            if (val === "custom" && customInput) customInput.focus();
+          }
+          if (onChangeExtra) onChangeExtra(val);
+          updateCodePreview();
+        });
+
+        return { group, select, customWrap };
+      };
+
+      const createCheckboxGroup = (varId, optionsList, selectedKey, customKey, maxChoices, maxErrorMsg) => {
+        const meta = getVarMetaById(varId);
+        const group = document.createElement("div");
+        group.className = "var-input-group";
+
+        const heading = document.createElement("span");
+        heading.className = "var-group-label";
+        heading.id = `label-${varId}`;
+        heading.textContent = meta.label;
+        heading.style.display = "block";
+        heading.style.marginBottom = "0.5rem";
+        heading.style.fontWeight = "600";
+        group.appendChild(heading);
+
+        const listBox = document.createElement("div");
+        listBox.setAttribute("role", "group");
+        listBox.setAttribute("aria-labelledby", `label-${varId}`);
+        listBox.style.display = "flex";
+        listBox.style.flexDirection = "column";
+        listBox.style.gap = "0.45rem";
+
+        const errorNote = document.createElement("div");
+        errorNote.setAttribute("role", "alert");
+        errorNote.style.display = "none";
+        errorNote.style.color = "#ef4444";
+        errorNote.style.fontSize = "0.85rem";
+        errorNote.style.marginTop = "0.35rem";
+        errorNote.textContent = maxErrorMsg;
+
+        const customWrap = document.createElement("div");
+        const isCustomInitiallyChecked = (vars[selectedKey] || []).includes("custom");
+        customWrap.style.display = isCustomInitiallyChecked ? "block" : "none";
+        customWrap.style.marginTop = "0.5rem";
+
+        const customInput = document.createElement("input");
+        customInput.type = "text";
+        customInput.id = `input-${varId}_CUSTOM`;
+        customInput.value = vars[customKey] || "";
+        customInput.placeholder = t("presCustomPlaceholder");
+        customInput.addEventListener("input", (e) => {
+          vars[customKey] = e.target.value;
+          markFieldEdited(promptId, varId);
+          updateCodePreview();
+        });
+        customWrap.appendChild(customInput);
+
+        optionsList.forEach((opt, idx) => {
+          const itemLabel = document.createElement("label");
+          itemLabel.style.display = "flex";
+          itemLabel.style.alignItems = "center";
+          itemLabel.style.gap = "0.5rem";
+          itemLabel.style.cursor = "pointer";
+          itemLabel.style.fontWeight = "400";
+          itemLabel.style.marginBottom = "0";
+
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.id = `input-${varId}-${idx}`;
+          cb.value = opt.value;
+          cb.checked = (vars[selectedKey] || []).includes(opt.value);
+          cb.style.width = "auto";
+          cb.style.margin = "0";
+
+          cb.addEventListener("change", () => {
+            let current = Array.isArray(vars[selectedKey]) ? [...vars[selectedKey]] : [];
+            if (cb.checked) {
+              if (current.length >= maxChoices) {
+                cb.checked = false;
+                errorNote.style.display = "block";
+                return;
+              }
+              errorNote.style.display = "none";
+              if (!current.includes(opt.value)) current.push(opt.value);
+            } else {
+              errorNote.style.display = "none";
+              current = current.filter(v => v !== opt.value);
+            }
+            vars[selectedKey] = current;
+            const customSelected = current.includes("custom");
+            customWrap.style.display = customSelected ? "block" : "none";
+            if (customSelected && opt.value === "custom") customInput.focus();
+            markFieldEdited(promptId, varId);
+            updateCodePreview();
+          });
+
+          const textSpan = document.createElement("span");
+          textSpan.textContent = opt.name;
+
+          itemLabel.appendChild(cb);
+          itemLabel.appendChild(textSpan);
+          listBox.appendChild(itemLabel);
+        });
+
+        group.appendChild(listBox);
+        group.appendChild(errorNote);
+        group.appendChild(customWrap);
+        return group;
+      };
+
+      // 1. SOURCE_NAME
+      variablesForm.appendChild(createTextGroup("SOURCE_NAME", "text"));
+
+      // 2. PRESENTATION_TOPIC
+      variablesForm.appendChild(createTextGroup("PRESENTATION_TOPIC", "text"));
+
+      // 3. PRESENTATION_CONTEXT (+ derived CONTEXT_STRUCTURE custom input when custom)
+      const contextStructureWrap = document.createElement("div");
+      contextStructureWrap.style.display = vars["PRESENTATION_CONTEXT_SELECT"] === "custom" ? "block" : "none";
+      contextStructureWrap.style.marginTop = "0.6rem";
+
+      const csLabel = document.createElement("label");
+      csLabel.setAttribute("for", "input-CONTEXT_STRUCTURE");
+      csLabel.textContent = t("presContextStructureLabel");
+      const csInput = document.createElement("textarea");
+      csInput.id = "input-CONTEXT_STRUCTURE";
+      csInput.rows = 2;
+      csInput.value = vars["CONTEXT_STRUCTURE"] || "";
+      csInput.placeholder = t("presContextStructurePlaceholder");
+      csInput.addEventListener("input", (e) => {
+        vars["CONTEXT_STRUCTURE"] = e.target.value;
+        updateCodePreview();
+      });
+      contextStructureWrap.appendChild(csLabel);
+      contextStructureWrap.appendChild(csInput);
+
+      const contextControl = createSelectWithOptionalCustom(
+        "PRESENTATION_CONTEXT",
+        presets.PRESENTATION_CONTEXT,
+        "PRESENTATION_CONTEXT_SELECT",
+        "PRESENTATION_CONTEXT_CUSTOM",
+        (val) => {
+          contextStructureWrap.style.display = val === "custom" ? "block" : "none";
+        }
+      );
+      contextControl.group.appendChild(contextStructureWrap);
+      variablesForm.appendChild(contextControl.group);
+
+      // 4. TARGET_AUDIENCE (+ derived DESIGN_STYLE auto-matched line with "שינוי" / "Change" toggle)
+      const designSelectWrap = document.createElement("div");
+      designSelectWrap.style.display = vars["DESIGN_STYLE_OPEN"] ? "block" : "none";
+      designSelectWrap.style.marginTop = "0.5rem";
+
+      const designSelect = document.createElement("select");
+      designSelect.id = "input-DESIGN_STYLE";
+      designSelect.className = "steps-count-select";
+      presets.DESIGN_STYLE.forEach(opt => {
+        const el = document.createElement("option");
+        el.value = opt.value;
+        el.textContent = opt.name;
+        if (opt.value === vars["DESIGN_STYLE"]) el.selected = true;
+        designSelect.appendChild(el);
+      });
+      designSelect.addEventListener("change", (e) => {
+        vars["DESIGN_STYLE"] = e.target.value;
+        updateCodePreview();
+      });
+      designSelectWrap.appendChild(designSelect);
+
+      const audienceControl = createSelectWithOptionalCustom(
+        "TARGET_AUDIENCE",
+        presets.TARGET_AUDIENCE,
+        "TARGET_AUDIENCE_SELECT",
+        "TARGET_AUDIENCE_CUSTOM",
+        (val) => {
+          const derived = PRESENTATION_DESIGN_BY_AUDIENCE[val] || "";
+          vars["DESIGN_STYLE"] = derived;
+          if (derived) designSelect.value = derived;
+        }
+      );
+
+      const designHintRow = document.createElement("div");
+      designHintRow.style.display = "flex";
+      designHintRow.style.alignItems = "center";
+      designHintRow.style.gap = "0.45rem";
+      designHintRow.style.marginTop = "0.4rem";
+      designHintRow.style.fontSize = "0.82rem";
+      designHintRow.style.color = "var(--text-muted)";
+
+      const designHintText = document.createElement("span");
+      designHintText.textContent = t("presDesignMatched");
+
+      const designChangeLink = document.createElement("button");
+      designChangeLink.type = "button";
+      designChangeLink.textContent = vars["DESIGN_STYLE_OPEN"] ? t("presDesignClose") : t("presDesignChange");
+      designChangeLink.style.background = "none";
+      designChangeLink.style.border = "none";
+      designChangeLink.style.padding = "0";
+      designChangeLink.style.color = "var(--primary-teal)";
+      designChangeLink.style.textDecoration = "underline";
+      designChangeLink.style.cursor = "pointer";
+      designChangeLink.style.fontSize = "inherit";
+      designChangeLink.style.fontFamily = "inherit";
+
+      designChangeLink.addEventListener("click", () => {
+        vars["DESIGN_STYLE_OPEN"] = !vars["DESIGN_STYLE_OPEN"];
+        designSelectWrap.style.display = vars["DESIGN_STYLE_OPEN"] ? "block" : "none";
+        designChangeLink.textContent = vars["DESIGN_STYLE_OPEN"] ? t("presDesignClose") : t("presDesignChange");
+        if (vars["DESIGN_STYLE_OPEN"] && !vars["DESIGN_STYLE"]) {
+          vars["DESIGN_STYLE"] = designSelect.value;
+          updateCodePreview();
+        }
+      });
+
+      designHintRow.appendChild(designHintText);
+      designHintRow.appendChild(designChangeLink);
+      audienceControl.group.appendChild(designHintRow);
+      audienceControl.group.appendChild(designSelectWrap);
+      variablesForm.appendChild(audienceControl.group);
+
+      // 5. AUDIENCE_GOAL
+      variablesForm.appendChild(createTextGroup("AUDIENCE_GOAL", "text"));
+
+      // 6. SLIDE_COUNT
+      variablesForm.appendChild(createTextGroup("SLIDE_COUNT", "number"));
+
+      // 7. DEPTH_LEVEL
+      const depthControl = createSelectWithOptionalCustom(
+        "DEPTH_LEVEL",
+        presets.DEPTH_LEVEL,
+        "DEPTH_LEVEL_SELECT",
+        "DEPTH_LEVEL_CUSTOM"
+      );
+      variablesForm.appendChild(depthControl.group);
+
+      // 8. ILLUSTRATION_STYLE (checkboxes, up to 2)
+      variablesForm.appendChild(createCheckboxGroup(
+        "ILLUSTRATION_STYLE",
+        presets.ILLUSTRATION_STYLE,
+        "ILLUSTRATION_STYLE_SELECTED",
+        "ILLUSTRATION_STYLE_CUSTOM",
+        2,
+        t("presMaxStylesError")
+      ));
+
+      // 9. PEOPLE_IN_IMAGES (select, no custom)
+      const peopleControl = createSelectWithOptionalCustom(
+        "PEOPLE_IN_IMAGES",
+        presets.PEOPLE_IN_IMAGES,
+        "PEOPLE_IN_IMAGES",
+        null
+      );
+      variablesForm.appendChild(peopleControl.group);
+
+      // 10. CARE_SETTING (checkboxes, up to 2)
+      variablesForm.appendChild(createCheckboxGroup(
+        "CARE_SETTING",
+        presets.CARE_SETTING,
+        "CARE_SETTING_SELECTED",
+        "CARE_SETTING_CUSTOM",
+        2,
+        t("presMaxSettingsError")
+      ));
+
+      // 11. COLOR_PALETTE
+      const paletteControl = createSelectWithOptionalCustom(
+        "COLOR_PALETTE",
+        presets.COLOR_PALETTE,
+        "COLOR_PALETTE_SELECT",
+        "COLOR_PALETTE_CUSTOM"
+      );
+      variablesForm.appendChild(paletteControl.group);
+
+      // 12. OUTPUT_LANGUAGE (text)
+      variablesForm.appendChild(createTextGroup("OUTPUT_LANGUAGE", "text"));
+
     } else if (prompt.variables.length === 0) {
       variablesForm.innerHTML = `
         <div style="text-align: center; padding: 2rem 1rem; color: var(--text-muted); border: 1px dashed var(--panel-border); border-radius: 10px; background: rgba(255, 255, 255, 0.01); margin-top: 0.5rem;">
@@ -1523,8 +2062,83 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     setDirBadge(null, "");
+
+    const setCopyDisabledState = (isDisabled, message) => {
+      let hintEl = document.getElementById("copy-disabled-hint");
+      if (!hintEl && btnCopy && btnCopy.parentElement) {
+        hintEl = document.createElement("p");
+        hintEl.id = "copy-disabled-hint";
+        hintEl.setAttribute("role", "status");
+        hintEl.style.margin = "0.5rem 0 0 0";
+        hintEl.style.fontSize = "0.85rem";
+        hintEl.style.color = "var(--text-muted)";
+        hintEl.style.textAlign = "center";
+        btnCopy.parentElement.insertAdjacentElement("afterend", hintEl);
+      }
+      btnCopy.disabled = isDisabled;
+      btnCopy.style.opacity = isDisabled ? "0.5" : "";
+      btnCopy.style.cursor = isDisabled ? "not-allowed" : "";
+      if (hintEl) {
+        hintEl.textContent = isDisabled ? message : "";
+        hintEl.style.display = isDisabled ? "block" : "none";
+      }
+    };
+
+    setCopyDisabledState(false, "");
     
-    if (activePromptId === "gpt_step_image") {
+    if (activePromptId === "presentation") {
+      const resolved = getPresentationResolvedValues();
+
+      const fieldLabels = {};
+      prompt.variables.forEach(v => {
+        fieldLabels[v.id] = getVariableMeta("presentation", v).label;
+      });
+      fieldLabels["DESIGN_STYLE"] = t("presDesignLabel");
+      fieldLabels["CONTEXT_STRUCTURE"] = t("presContextStructureLabel");
+      fieldLabels["LANGUAGE_DIRECTION_LABEL"] = t("presLayoutDirLabel");
+
+      const allPlaceholderKeys = [
+        "SLIDE_COUNT",
+        "SOURCE_NAME",
+        "PRESENTATION_TOPIC",
+        "PRESENTATION_CONTEXT",
+        "TARGET_AUDIENCE",
+        "AUDIENCE_GOAL",
+        "DEPTH_LEVEL",
+        "CONTEXT_STRUCTURE",
+        "DESIGN_STYLE",
+        "COLOR_PALETTE",
+        "ILLUSTRATION_STYLE",
+        "PEOPLE_IN_IMAGES",
+        "CARE_SETTING",
+        "OUTPUT_LANGUAGE",
+        "LANGUAGE_DIRECTION_LABEL"
+      ];
+
+      allPlaceholderKeys.forEach(key => {
+        const val = resolved[key] || "";
+        finalPromptText = finalPromptText.replaceAll(`{${key}}`, val);
+        if (val) {
+          htmlPreviewText = htmlPreviewText.replaceAll(`{${key}}`, `<mark>${escapeHTML(val)}</mark>`);
+        } else {
+          htmlPreviewText = htmlPreviewText.replaceAll(`{${key}}`, `<strong>[${escapeHTML(fieldLabels[key] || key)}]</strong>`);
+        }
+      });
+
+      if (resolved.OUTPUT_LANGUAGE && resolved._langDir) {
+        const badgeLabel = `${resolved.OUTPUT_LANGUAGE} · ${resolved._langDir === "rtl" ? "RTL" : "LTR"}`;
+        setDirBadge(resolved._langDir, badgeLabel);
+      }
+
+      const allFilled = PRESENTATION_REQUIRED_FIELDS.every(key => {
+        const val = resolved[key];
+        if (!val) return false;
+        if (key === "SLIDE_COUNT") return Number(val) > 0;
+        return true;
+      });
+
+      setCopyDisabledState(!allFilled, t("presFillAllFields"));
+    } else if (activePromptId === "gpt_step_image") {
       const topicVal = userVariables["gpt_step_image"]["TOPIC"] || "";
       const countVal = parseInt(userVariables["gpt_step_image"]["STEPS_COUNT"] || "3");
       
@@ -1842,6 +2456,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Copy to Clipboard Action
   btnCopy.addEventListener("click", () => {
+    if (btnCopy.disabled) return;
     const textToCopy = btnCopy.dataset.clipboardText;
     if (!textToCopy) return;
 
