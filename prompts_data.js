@@ -698,8 +698,8 @@ Solid black vector silhouette logo mark of {VISUAL_ELEMENTS} for "{BRAND_NAME}",
       },
       {
         id: "ILLUSTRATION_STYLE",
-        label: "סגנון האיורים והתמונות (עד שתי בחירות)",
-        placeholder: "",
+        label: "סגנון האיורים והתמונות",
+        placeholder: "בחר...",
         default: ""
       },
       {
@@ -745,6 +745,7 @@ SOURCE FIDELITY RULES (these override every other instruction):
 7. If a practical point for this audience appears in the source, keep it. Prefer complete and accurate over short and striking.
 8. No quotation marks around text that is not a word-for-word quote from the source.
 9. End with a "Source" slide: the source name, its publisher and its date, as written in the source.
+10. Never fill a layout, column, table, diagram or summary with items that are not in the source. If the source has fewer items than the layout needs, use a simpler layout. Summary slides repeat the source's wording and conditions, without new terms.
 
 STRUCTURE: {CONTEXT_STRUCTURE}
 
@@ -768,6 +769,9 @@ DESIGN QUALITY (applies to every presentation, for every audience):
 - Headlines state the content of the slide, not a slogan.
 - Polished and professional enough to present to this audience as is.
 - Design quality never changes the content. Do not shorten, dramatize or reword the source to make a slide look better.
+- One visual style for all images in the deck. Do not mix photos, icons and illustrations.
+- At most one image per slide, used as the single focal visual.
+- No decorative grid lines or frames around the slide.
 
 Language: {OUTPUT_LANGUAGE}. Layout direction: {LANGUAGE_DIRECTION_LABEL}.`,
     background: {
@@ -910,6 +914,7 @@ SOURCE FIDELITY RULES (these override every other instruction):
 7. If a practical point for this audience appears in the source, keep it. Prefer complete and accurate over short and striking.
 8. No quotation marks around text that is not a word-for-word quote from the source.
 9. End with a "Source" slide: the source name, its publisher and its date, as written in the source.
+10. Never fill a layout, column, table, diagram or summary with items that are not in the source. If the source has fewer items than the layout needs, use a simpler layout. Summary slides repeat the source's wording and conditions, without new terms.
 
 STRUCTURE: {CONTEXT_STRUCTURE}
 
@@ -933,6 +938,9 @@ DESIGN QUALITY (applies to every presentation, for every audience):
 - Headlines state the content of the slide, not a slogan.
 - Polished and professional enough to present to this audience as is.
 - Design quality never changes the content. Do not shorten, dramatize or reword the source to make a slide look better.
+- One visual style for all images in the deck. Do not mix photos, icons and illustrations.
+- At most one image per slide, used as the single focal visual.
+- No decorative grid lines or frames around the slide.
 
 Language: {OUTPUT_LANGUAGE}. Layout direction: {LANGUAGE_DIRECTION_LABEL}.</pre>
           </div>`

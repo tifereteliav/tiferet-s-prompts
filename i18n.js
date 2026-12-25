@@ -612,8 +612,8 @@
           placeholder: "Choose..."
         },
         ILLUSTRATION_STYLE: {
-          label: "Illustration and image style (up to two choices)",
-          placeholder: ""
+          label: "Illustration and image style",
+          placeholder: "Choose..."
         },
         PEOPLE_IN_IMAGES: {
           label: "People in images",
@@ -1047,6 +1047,7 @@
         { name: "Custom", value: "custom" }
       ],
       ILLUSTRATION_STYLE: [
+        { name: "Choose...", value: "" },
         { name: "Clean flat icons and simple diagrams", value: "clean flat icons and simple diagrams" },
         { name: "3D rendered illustrations", value: "3D rendered illustrations" },
         { name: "Photorealistic imagery", value: "photorealistic imagery with natural lighting" },
@@ -1081,7 +1082,7 @@
         { name: "Custom", value: "custom" }
       ],
       DESIGN_STYLE: [
-        { name: "Clean clinical layout", value: "Clean clinical layout, clear grid, sans-serif typography, generous white space." },
+        { name: "Clean clinical layout", value: "Clean clinical layout, sans-serif typography, generous white space." },
         { name: "Clear teaching layout", value: "Clear teaching layout, one concept per slide, key terms highlighted, diagrams over text." },
         { name: "Soft rounded layout (patients & families)", value: "Soft rounded layout, large readable type, friendly, plenty of space, one instruction per slide." },
         { name: "Formal executive layout", value: "Formal executive layout, serif headlines, restrained, one message per slide." },

@@ -48,6 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
       { name: "מותאם אישית", value: "custom" }
     ],
     ILLUSTRATION_STYLE: [
+      { name: "בחר...", value: "" },
       { name: "אייקונים ותרשימים נקיים", value: "clean flat icons and simple diagrams" },
       { name: "איור תלת-ממדי", value: "3D rendered illustrations" },
       { name: "צילום ריאליסטי", value: "photorealistic imagery with natural lighting" },
@@ -82,7 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
       { name: "מותאם אישית", value: "custom" }
     ],
     DESIGN_STYLE: [
-      { name: "פריסה קלינית נקייה", value: "Clean clinical layout, clear grid, sans-serif typography, generous white space." },
+      { name: "פריסה קלינית נקייה", value: "Clean clinical layout, sans-serif typography, generous white space." },
       { name: "פריסת הוראה ברורה", value: "Clear teaching layout, one concept per slide, key terms highlighted, diagrams over text." },
       { name: "פריסה רכה ומעוגלת (מטופלים ומשפחות)", value: "Soft rounded layout, large readable type, friendly, plenty of space, one instruction per slide." },
       { name: "פריסה ניהולית רשמית", value: "Formal executive layout, serif headlines, restrained, one message per slide." },
@@ -91,9 +92,9 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const PRESENTATION_DESIGN_BY_AUDIENCE = {
-    "Registered nurses on the unit. They know the basics. Focus on what to do at the bedside.": "Clean clinical layout, clear grid, sans-serif typography, generous white space.",
-    "Multidisciplinary clinical team. Use precise professional terms.": "Clean clinical layout, clear grid, sans-serif typography, generous white space.",
-    "custom": "Clean clinical layout, clear grid, sans-serif typography, generous white space.",
+    "Registered nurses on the unit. They know the basics. Focus on what to do at the bedside.": "Clean clinical layout, sans-serif typography, generous white space.",
+    "Multidisciplinary clinical team. Use precise professional terms.": "Clean clinical layout, sans-serif typography, generous white space.",
+    "custom": "Clean clinical layout, sans-serif typography, generous white space.",
     "Nursing students. Explain each term the first time it appears, using the source's own definitions.": "Clear teaching layout, one concept per slide, key terms highlighted, diagrams over text.",
     "Patients and family members. Plain everyday language, short sentences, no jargon.": "Soft rounded layout, large readable type, friendly, plenty of space, one instruction per slide.",
     "Managers and decision makers. Focus on what the source says about responsibilities, resources and outcomes.": "Formal executive layout, serif headlines, restrained, one message per slide.",
@@ -129,11 +130,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const contextSelect = vars["PRESENTATION_CONTEXT_SELECT"] || "";
     const audienceSelect = vars["TARGET_AUDIENCE_SELECT"] || "";
     const depthSelect = vars["DEPTH_LEVEL_SELECT"] || "";
+    const illustrationSelect = vars["ILLUSTRATION_STYLE_SELECT"] || "";
     const paletteSelect = vars["COLOR_PALETTE_SELECT"] || "";
-
-    const illustrationArr = (vars["ILLUSTRATION_STYLE_SELECTED"] || [])
-      .map(v => (v === "custom" ? (vars["ILLUSTRATION_STYLE_CUSTOM"] || "").trim() : v))
-      .filter(Boolean);
 
     const settingArr = (vars["CARE_SETTING_SELECTED"] || [])
       .map(v => (v === "custom" ? (vars["CARE_SETTING_CUSTOM"] || "").trim() : v))
@@ -155,7 +153,7 @@ document.addEventListener("DOMContentLoaded", () => {
       AUDIENCE_GOAL: (vars["AUDIENCE_GOAL"] || "").trim(),
       SLIDE_COUNT: (vars["SLIDE_COUNT"] || "").trim(),
       DEPTH_LEVEL: depthSelect === "custom" ? (vars["DEPTH_LEVEL_CUSTOM"] || "").trim() : depthSelect,
-      ILLUSTRATION_STYLE: illustrationArr.join(" combined with "),
+      ILLUSTRATION_STYLE: illustrationSelect === "custom" ? (vars["ILLUSTRATION_STYLE_CUSTOM"] || "").trim() : illustrationSelect,
       PEOPLE_IN_IMAGES: (vars["PEOPLE_IN_IMAGES"] || "").trim(),
       CARE_SETTING: settingArr.join(" and "),
       COLOR_PALETTE: paletteSelect === "custom" ? (vars["COLOR_PALETTE_CUSTOM"] || "").trim() : paletteSelect,
@@ -597,7 +595,7 @@ document.addEventListener("DOMContentLoaded", () => {
         SLIDE_COUNT: "",
         DEPTH_LEVEL_SELECT: "",
         DEPTH_LEVEL_CUSTOM: "",
-        ILLUSTRATION_STYLE_SELECTED: [],
+        ILLUSTRATION_STYLE_SELECT: "",
         ILLUSTRATION_STYLE_CUSTOM: "",
         PEOPLE_IN_IMAGES: "",
         CARE_SETTING_SELECTED: [],
@@ -1713,15 +1711,14 @@ document.addEventListener("DOMContentLoaded", () => {
       );
       variablesForm.appendChild(depthControl.group);
 
-      // 8. ILLUSTRATION_STYLE (checkboxes, up to 2)
-      variablesForm.appendChild(createCheckboxGroup(
+      // 8. ILLUSTRATION_STYLE (select with optional custom)
+      const illustrationControl = createSelectWithOptionalCustom(
         "ILLUSTRATION_STYLE",
         presets.ILLUSTRATION_STYLE,
-        "ILLUSTRATION_STYLE_SELECTED",
-        "ILLUSTRATION_STYLE_CUSTOM",
-        2,
-        t("presMaxStylesError")
-      ));
+        "ILLUSTRATION_STYLE_SELECT",
+        "ILLUSTRATION_STYLE_CUSTOM"
+      );
+      variablesForm.appendChild(illustrationControl.group);
 
       // 9. PEOPLE_IN_IMAGES (select, no custom)
       const peopleControl = createSelectWithOptionalCustom(
